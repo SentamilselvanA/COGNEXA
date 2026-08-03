@@ -1,0 +1,127 @@
+import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { useForm } from 'react-hook-form';
+import { User, Mail, Phone, MapPin, Link2, GitBranch, Lock, Save } from 'lucide-react';
+import { toast } from 'react-hot-toast';
+import api from '../../lib/api';
+import { useAuth } from '../../context/AuthContext';
+import Card from '../../components/ui/Card';
+import Button from '../../components/ui/Button';
+import Input from '../../components/ui/Input';
+
+export default function Profile() {
+  const { user, updateUser } = useAuth();
+  const { register, handleSubmit, reset, formState: { errors } } = useForm();
+  const { register: regPass, handleSubmit: handlePass, reset: resetPass, formState: { errors: passErrors } } = useForm();
+  const [saving, setSaving] = useState(false);
+  const [changingPass, setChangingPass] = useState(false);
+
+  useEffect(() => {
+    if (user) reset(user);
+  }, [user]);
+
+  const onSaveProfile = async (data) => {
+    setSaving(true);
+    try {
+      const res = await api.put('/auth/profile', data);
+      updateUser(res.data);
+      toast.success('Profile updated!');
+    } catch {
+      toast.error('Update failed');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const onChangePassword = async (data) => {
+    if (data.newPassword !== data.confirmPassword)
+      return toast.error('Passwords do not match');
+    setChangingPass(true);
+    try {
+      await api.put('/auth/change-password', data);
+      toast.success('Password changed!');
+      resetPass();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to change password');
+    } finally {
+      setChangingPass(false);
+    }
+  };
+
+  return (
+    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-white">Profile Settings</h1>
+        <p className="text-gray-400 text-sm mt-1">Manage your account information</p>
+      </div>
+
+      {/* Avatar */}
+      <Card className="flex items-center gap-4">
+        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-accent-600 flex items-center justify-center text-white text-2xl font-bold flex-shrink-0">
+          {user?.name?.[0]?.toUpperCase()}
+        </div>
+        <div>
+          <p className="font-semibold text-white">{user?.name}</p>
+          <p className="text-gray-400 text-sm">{user?.email}</p>
+          <p className="text-xs text-primary-400 mt-1 capitalize">{user?.role}</p>
+        </div>
+      </Card>
+
+      {/* Profile Form */}
+      <Card>
+        <h2 className="font-semibold text-white mb-4 flex items-center gap-2">
+          <User size={16} className="text-primary-400" /> Personal Information
+        </h2>
+        <form onSubmit={handleSubmit(onSaveProfile)} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Input label="Full Name" icon={User} placeholder="John Doe" error={errors.name?.message}
+              {...register('name', { required: 'Name is required' })} />
+            <Input label="Email" icon={Mail} type="email" disabled
+              {...register('email')} />
+            <Input label="Phone" icon={Phone} placeholder="+1 234 567 8900"
+              {...register('phone')} />
+            <Input label="Location" icon={MapPin} placeholder="City, Country"
+              {...register('location')} />
+            <Input label="LinkedIn" icon={Link2} placeholder="linkedin.com/in/..."
+              {...register('linkedin')} />
+            <Input label="GitHub" icon={GitBranch} placeholder="github.com/..."
+              {...register('github')} />
+          </div>
+          <div>
+            <label className="text-sm font-medium text-gray-300 block mb-1.5">Bio</label>
+            <textarea
+              placeholder="Tell us about yourself..."
+              rows={3}
+              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 resize-none text-sm"
+              {...register('bio')}
+            />
+          </div>
+          <Button type="submit" loading={saving}>
+            <Save size={16} /> Save Changes
+          </Button>
+        </form>
+      </Card>
+
+      {/* Change Password */}
+      <Card>
+        <h2 className="font-semibold text-white mb-4 flex items-center gap-2">
+          <Lock size={16} className="text-primary-400" /> Change Password
+        </h2>
+        <form onSubmit={handlePass(onChangePassword)} className="space-y-4">
+          <Input label="Current Password" icon={Lock} type="password" placeholder="Current password"
+            error={passErrors.currentPassword?.message}
+            {...regPass('currentPassword', { required: 'Required' })} />
+          <Input label="New Password" icon={Lock} type="password" placeholder="New password (min 6 chars)"
+            error={passErrors.newPassword?.message}
+            {...regPass('newPassword', { required: 'Required', minLength: { value: 6, message: 'Min 6 chars' } })} />
+          <Input label="Confirm Password" icon={Lock} type="password" placeholder="Confirm new password"
+            error={passErrors.confirmPassword?.message}
+            {...regPass('confirmPassword', { required: 'Required' })} />
+          <Button type="submit" loading={changingPass} variant="outline">
+            <Lock size={16} /> Update Password
+          </Button>
+        </form>
+      </Card>
+    </motion.div>
+  );
+}
