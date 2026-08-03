@@ -5,9 +5,16 @@ const path = require('path');
 const { createTables } = require('./models/schema');
 const errorHandler = require('./middleware/errorHandler');
 
+// Prevent unhandled promise rejections from crashing the server
+process.on('unhandledRejection', (reason) => {
+  console.error('⚠️  Unhandled Rejection:', reason?.message || reason);
+});
+process.on('uncaughtException', (err) => {
+  console.error('⚠️  Uncaught Exception:', err.message);
+});
+
 const app = express();
 
-// Middleware
 app.use(cors({
   origin: process.env.FRONTEND_URL || 'http://localhost:5173',
   credentials: true,
@@ -16,12 +23,19 @@ app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
-// Routes
+// Existing routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/resume', require('./routes/resume'));
 app.use('/api/interview', require('./routes/interview'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/admin', require('./routes/admin'));
+
+// New learning routes
+app.use('/api/aptitude', require('./routes/aptitude'));
+app.use('/api/mcq', require('./routes/mcq'));
+app.use('/api/coding', require('./routes/coding'));
+app.use('/api/ai-assistant', require('./routes/aiAssistant'));
+app.use('/api/learn', require('./routes/learningDashboard'));
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok', timestamp: new Date() }));
 

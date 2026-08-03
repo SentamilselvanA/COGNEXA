@@ -14,7 +14,41 @@ const extractJSON = (content, type = 'object') => {
   const pattern = type === 'array' ? /\[[\s\S]*\]/ : /\{[\s\S]*\}/;
   const match = content.match(pattern);
   if (!match) throw new Error('Failed to parse AI JSON response');
-  return JSON.parse(match[0]);
+
+  let raw = match[0];
+
+  // First attempt: direct parse
+  try {
+    return JSON.parse(raw);
+  } catch (_) {}
+
+  // Second attempt: fix common LLM JSON issues
+  // 1. Replace smart/curly quotes with straight quotes
+  raw = raw
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"');
+
+  // 2. Escape unescaped apostrophes inside JSON string values
+  //    Strategy: replace " with a placeholder, fix apostrophes, restore
+  raw = raw.replace(/"([^"]*)"/g, (_, inner) => {
+    const fixed = inner.replace(/'/g, "\\'");
+    return `"${fixed}"`;
+  });
+
+  // 3. Remove trailing commas before ] or }
+  raw = raw.replace(/,\s*([\]\}])/g, '$1');
+
+  // 4. Replace literal newlines inside strings with \n
+  raw = raw.replace(/"([^"]*)"/g, (_, inner) => {
+    const fixed = inner.replace(/\n/g, ' ').replace(/\r/g, '');
+    return `"${fixed}"`;
+  });
+
+  try {
+    return JSON.parse(raw);
+  } catch (err) {
+    throw new Error(`JSON parse failed after repair: ${err.message}`);
+  }
 };
 
 // ─── Interview ────────────────────────────────────────────────────────────────
@@ -66,7 +100,8 @@ const generateAptitudeQuestions = async ({ sections, questionsPerSection = 5, di
   const sectionList = sections.join(', ');
   const prompt = `Generate ${questionsPerSection} aptitude questions for EACH of these sections: ${sectionList}.
 Difficulty: ${difficulty}
-Return ONLY a JSON array (total ${sections.length * questionsPerSection} questions):
+IMPORTANT: Return ONLY a valid JSON array. Do NOT use apostrophes or single quotes inside any string value. Use full words instead (e.g. use "does not" instead of "doesn't").
+Array format:
 [{
   "section": "Quantitative Aptitude",
   "question_number": 1,
@@ -74,19 +109,28 @@ Return ONLY a JSON array (total ${sections.length * questionsPerSection} questio
   "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
   "correct_option": 0,
   "explanation": "...",
-  "difficulty": "Easy|Medium|Hard",
+  "difficulty": "Easy",
   "time_limit": 60
 }]
-No markdown, just JSON array.`;
-  const content = await callGroq(prompt, 6000, 0.6);
-  return extractJSON(content, 'array');
+No markdown, no explanation, just the JSON array.`;
+
+  // Try twice — second attempt uses lower temperature for stricter output
+  for (const temp of [0.4, 0.1]) {
+    try {
+      const content = await callGroq(prompt, 6000, temp);
+      return extractJSON(content, 'array');
+    } catch (err) {
+      if (temp === 0.1) throw err;
+    }
+  }
 };
 
 // ─── MCQ ──────────────────────────────────────────────────────────────────────
 
 const generateMCQQuestions = async ({ topic, difficulty, count = 10 }) => {
   const prompt = `Generate ${count} multiple-choice questions on "${topic}" at ${difficulty} difficulty.
-Return ONLY a JSON array:
+IMPORTANT: Return ONLY a valid JSON array. Do NOT use apostrophes or single quotes inside string values. Use full words (e.g. "does not" instead of "doesn't").
+Array format:
 [{
   "question_text": "...",
   "options": ["A) ...", "B) ...", "C) ...", "D) ..."],
@@ -96,8 +140,15 @@ Return ONLY a JSON array:
   "topic": "${topic}"
 }]
 No markdown, just JSON array.`;
-  const content = await callGroq(prompt, 4000, 0.6);
-  return extractJSON(content, 'array');
+
+  for (const temp of [0.4, 0.1]) {
+    try {
+      const content = await callGroq(prompt, 4000, temp);
+      return extractJSON(content, 'array');
+    } catch (err) {
+      if (temp === 0.1) throw err;
+    }
+  }
 };
 
 // ─── Coding Recommendations ───────────────────────────────────────────────────

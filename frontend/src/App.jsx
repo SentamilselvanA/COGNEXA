@@ -9,13 +9,24 @@ import Landing from './pages/Landing';
 import Login from './pages/auth/Login';
 import Register from './pages/auth/Register';
 import ForgotPassword from './pages/auth/ForgotPassword';
+
 import Dashboard from './pages/dashboard/Dashboard';
 import History from './pages/dashboard/History';
 import Profile from './pages/dashboard/Profile';
+
 import Resume from './pages/resume/Resume';
+
 import InterviewSetup from './pages/interview/InterviewSetup';
 import InterviewScreen from './pages/interview/InterviewScreen';
 import InterviewResults from './pages/interview/InterviewResults';
+
+import AptitudeAssessment from './pages/learn/aptitude/AptitudeAssessment';
+import LearningDashboard from './pages/learn/LearningDashboard';
+import AptitudePractice from './pages/learn/aptitude/AptitudePractice';
+import MCQPractice from './pages/learn/mcq/MCQPractice';
+import CodingPractice from './pages/learn/coding/CodingPractice';
+import AIAssistant from './pages/learn/assistant/AIAssistant';
+
 import AdminPanel from './pages/admin/AdminPanel';
 
 export default function App() {
@@ -37,15 +48,34 @@ export default function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
 
-            {/* Protected */}
+            {/* Assessment — protected but outside AppLayout (full screen) */}
+            <Route path="/assessment" element={
+              <ProtectedRoute>
+                <AptitudeAssessment />
+              </ProtectedRoute>
+            } />
+
+            {/* App Shell */}
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
+              {/* Core */}
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/resume" element={<Resume />} />
+              <Route path="/history" element={<History />} />
+              <Route path="/profile" element={<Profile />} />
+
+              {/* Interview */}
               <Route path="/interview/setup" element={<InterviewSetup />} />
               <Route path="/interview/:id" element={<InterviewScreen />} />
               <Route path="/interview/:id/results" element={<InterviewResults />} />
-              <Route path="/history" element={<History />} />
-              <Route path="/profile" element={<Profile />} />
+
+              {/* Learning Hub */}
+              <Route path="/learn" element={<LearningDashboard />} />
+              <Route path="/learn/aptitude" element={<AptitudePractice />} />
+              <Route path="/learn/mcq" element={<MCQPractice />} />
+              <Route path="/learn/coding" element={<CodingPractice />} />
+              <Route path="/learn/assistant" element={<AIAssistant />} />
+
+              {/* Admin */}
               <Route path="/admin" element={
                 <ProtectedRoute adminOnly>
                   <AdminPanel />
