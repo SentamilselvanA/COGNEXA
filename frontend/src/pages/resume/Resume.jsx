@@ -13,6 +13,7 @@ export default function Resume() {
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // Single file input always mounted — avoids null ref when switching states
   const fileRef = useRef();
 
   const fetchResume = () => {
@@ -47,7 +48,7 @@ export default function Resume() {
       toast.error('Upload failed');
     } finally {
       setUploading(false);
-      fileRef.current.value = '';
+      if (fileRef.current) fileRef.current.value = '';
     }
   };
 
@@ -75,11 +76,12 @@ export default function Resume() {
 
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-white">Resume</h1>
-          <p className="text-gray-400 text-sm mt-1">Upload your resume for AI-powered parsing and personalized questions</p>
-        </div>
+      {/* Single hidden input — always mounted so ref is never null */}
+      <input ref={fileRef} type="file" accept=".pdf" onChange={handleUpload} className="hidden" />
+
+      <div>
+        <h1 className="text-2xl font-bold text-white">Resume</h1>
+        <p className="text-gray-400 text-sm mt-1">Upload your resume for AI-powered parsing and personalized questions</p>
       </div>
 
       {!resume ? (
@@ -91,8 +93,7 @@ export default function Resume() {
           <p className="text-gray-400 text-sm mb-6 max-w-sm mx-auto">
             Upload a PDF resume. Our AI will extract your skills, experience, and education to personalize your interview questions.
           </p>
-          <input ref={fileRef} type="file" accept=".pdf" onChange={handleUpload} className="hidden" />
-          <Button onClick={() => fileRef.current.click()} loading={uploading} size="lg">
+          <Button onClick={() => fileRef.current?.click()} loading={uploading} size="lg">
             <Upload size={18} /> Choose PDF File
           </Button>
           <p className="text-xs text-gray-600 mt-3">Max 5MB · PDF only</p>
@@ -111,12 +112,11 @@ export default function Resume() {
                   <p className="text-xs text-gray-500">Uploaded {new Date(resume.created_at).toLocaleDateString()}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Button variant="secondary" size="sm" onClick={handleDownload}>
                   <Download size={14} /> Download
                 </Button>
-                <input ref={fileRef} type="file" accept=".pdf" onChange={handleUpload} className="hidden" />
-                <Button variant="outline" size="sm" onClick={() => fileRef.current.click()} loading={uploading}>
+                <Button variant="outline" size="sm" onClick={() => fileRef.current?.click()} loading={uploading}>
                   <RefreshCw size={14} /> Replace
                 </Button>
                 <Button variant="danger" size="sm" onClick={handleDelete} loading={deleting}>
@@ -129,7 +129,6 @@ export default function Resume() {
           {/* Parsed Data */}
           {parsed && Object.keys(parsed).length > 0 && (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Personal Info */}
               <Card>
                 <h3 className="font-semibold text-white flex items-center gap-2 mb-4">
                   <User size={16} className="text-primary-400" /> Personal Info
@@ -152,23 +151,19 @@ export default function Resume() {
                 </div>
               </Card>
 
-              {/* Skills */}
               <Card>
                 <h3 className="font-semibold text-white flex items-center gap-2 mb-4">
                   <Code size={16} className="text-primary-400" /> Skills
                 </h3>
                 {parsed.skills?.length > 0 ? (
                   <div className="flex flex-wrap gap-2">
-                    {parsed.skills.map((s) => (
-                      <Badge key={s} color="primary">{s}</Badge>
-                    ))}
+                    {parsed.skills.map((s) => <Badge key={s} color="primary">{s}</Badge>)}
                   </div>
                 ) : (
                   <p className="text-gray-500 text-sm">No skills extracted</p>
                 )}
               </Card>
 
-              {/* Experience */}
               {parsed.experience?.length > 0 && (
                 <Card>
                   <h3 className="font-semibold text-white flex items-center gap-2 mb-4">
@@ -186,7 +181,6 @@ export default function Resume() {
                 </Card>
               )}
 
-              {/* Education */}
               {parsed.education?.length > 0 && (
                 <Card>
                   <h3 className="font-semibold text-white flex items-center gap-2 mb-4">

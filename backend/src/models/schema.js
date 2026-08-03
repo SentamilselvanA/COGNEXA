@@ -247,6 +247,21 @@ const createTables = async () => {
   for (const query of queries) {
     await pool.query(query);
   }
+
+  // Migrate existing users table — add columns added after initial deploy
+  const migrations = [
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS assessment_completed BOOLEAN DEFAULT false`,
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS user_level VARCHAR(50) DEFAULT 'Beginner'`,
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS xp_points INTEGER DEFAULT 0`,
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS interview_readiness INTEGER DEFAULT 0`,
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS target_company VARCHAR(255)`,
+    `ALTER TABLE users ADD COLUMN IF NOT EXISTS preferred_language VARCHAR(100) DEFAULT 'JavaScript'`,
+  ];
+
+  for (const m of migrations) {
+    await pool.query(m);
+  }
+
   console.log('✅ Database tables initialized');
 };
 

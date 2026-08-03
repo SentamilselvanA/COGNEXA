@@ -15,10 +15,16 @@ const uploadResume = async (req, res) => {
     await pool.query('DELETE FROM resumes WHERE user_id = $1', [req.user.id]);
   }
 
-  // Parse PDF
-  const dataBuffer = fs.readFileSync(req.file.path);
-  const pdfData = await pdfParse(dataBuffer);
-  const extractedText = pdfData.text;
+  // Parse PDF safely
+  let extractedText = '';
+  try {
+    const dataBuffer = fs.readFileSync(req.file.path);
+    const pdfData = await pdfParse(dataBuffer);
+    extractedText = pdfData.text || '';
+  } catch (pdfErr) {
+    console.warn('PDF parse warning:', pdfErr.message);
+    // Continue without extracted text — resume is still stored
+  }
 
   // Use Groq to parse resume
   let parsedData = {};
