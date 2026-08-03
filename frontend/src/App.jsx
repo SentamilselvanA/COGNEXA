@@ -37,8 +37,18 @@ export default function App() {
           <Toaster
             position="top-right"
             toastOptions={{
-              style: { background: '#1a1a3e', color: '#fff', border: '1px solid rgba(255,255,255,0.1)' },
-              success: { iconTheme: { primary: '#6366f1', secondary: '#fff' } },
+              style: {
+                background: 'rgba(15,23,42,0.95)',
+                color: '#f1f5f9',
+                border: '1px solid rgba(148,163,184,0.1)',
+                borderRadius: '14px',
+                backdropFilter: 'blur(20px)',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(124,58,237,0.1)',
+                fontSize: '14px',
+                fontFamily: 'Plus Jakarta Sans, Inter, sans-serif',
+              },
+              success: { iconTheme: { primary: '#a855f7', secondary: '#fff' } },
+              error: { iconTheme: { primary: '#f87171', secondary: '#fff' } },
             }}
           />
           <Routes>
