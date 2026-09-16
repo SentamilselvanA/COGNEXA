@@ -1,13 +1,31 @@
 const groq = require('../config/groq');
 
+const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
+
+const handleGroqError = (err) => {
+  const status = err?.status || err?.response?.status;
+  const code = err?.error?.code || err?.code;
+  if (status === 404 || code === 'model_not_found') {
+    throw new Error(`Groq model unavailable: ${GROQ_MODEL}. Check GROQ_MODEL in .env`);
+  }
+  if (status === 401) throw new Error('Invalid Groq API key. Check GROQ_API_KEY in .env');
+  if (status === 429) throw new Error('Groq rate limit reached. Please try again shortly.');
+  if (status >= 500) throw new Error('Groq service temporarily unavailable.');
+  throw err;
+};
+
 const callGroq = async (prompt, maxTokens = 2000, temperature = 0.5) => {
-  const completion = await groq.chat.completions.create({
-    model: 'llama-3.3-70b-versatile',
-    messages: [{ role: 'user', content: prompt }],
-    temperature,
-    max_tokens: maxTokens,
-  });
-  return completion.choices[0]?.message?.content?.trim();
+  try {
+    const completion = await groq.chat.completions.create({
+      model: GROQ_MODEL,
+      messages: [{ role: 'user', content: prompt }],
+      temperature,
+      max_tokens: maxTokens,
+    });
+    return completion.choices[0]?.message?.content?.trim();
+  } catch (err) {
+    handleGroqError(err);
+  }
 };
 
 const extractJSON = (content, type = 'object') => {
@@ -212,13 +230,17 @@ Rules:
     { role: 'user', content: userMessage },
   ];
 
-  const completion = await groq.chat.completions.create({
-    model: 'llama-3.3-70b-versatile',
-    messages: chatMessages,
-    temperature: 0.6,
-    max_tokens: 1000,
-  });
-  return completion.choices[0]?.message?.content?.trim();
+  try {
+    const completion = await groq.chat.completions.create({
+      model: GROQ_MODEL,
+      messages: chatMessages,
+      temperature: 0.6,
+      max_tokens: 1000,
+    });
+    return completion.choices[0]?.message?.content?.trim();
+  } catch (err) {
+    handleGroqError(err);
+  }
 };
 
 // ─── Level Classification ─────────────────────────────────────────────────────

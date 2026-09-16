@@ -1,17 +1,18 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Clock, CheckCircle, XCircle, ChevronRight, RotateCcw, BookOpen } from 'lucide-react';
+import { Clock, CheckCircle, XCircle, ChevronRight, RotateCcw, BookOpen, Layers, Target, Calculator } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../../../lib/api';
 import Button from '../../../components/ui/Button';
 import Card from '../../../components/ui/Card';
 import Badge from '../../../components/ui/Badge';
 import ProgressBar from '../../../components/ui/ProgressBar';
-import { SkeletonCard } from '../../../components/ui/Skeleton';
 
-const SECTIONS = [
-  'Quantitative Aptitude', 'Logical Reasoning', 'Verbal Ability',
-  'Data Interpretation', 'Analytical Reasoning',
+const CATEGORIES = [
+  { id: 'Quantitative Aptitude', title: 'Quantitative Aptitude', desc: 'Numbers, percentages, ratios, probability, and word problems.', icon: Calculator, bg: 'bg-[#F4E8FF]', color: 'text-[#B625D6]' },
+  { id: 'Logical Reasoning', title: 'Logical Reasoning', desc: 'Deductive logic, syllogisms, series, and pattern recognition.', icon: Layers, bg: 'bg-[#FCE7F8]', color: 'text-[#D946EF]' },
+  { id: 'Data Interpretation', title: 'Data Interpretation', desc: 'Charts, tables, graphs, and analytical data reasoning.', icon: Target, bg: 'bg-[#ECFDF5]', color: 'text-emerald-600' },
+  { id: 'Verbal Ability', title: 'Verbal Ability', desc: 'Vocabulary, grammar rules, reading comprehension, and analogies.', icon: BookOpen, bg: 'bg-[#EFF6FF]', color: 'text-blue-600' },
 ];
 
 function useTimer(running) {
@@ -26,7 +27,7 @@ function useTimer(running) {
 }
 
 export default function AptitudePractice() {
-  const [phase, setPhase] = useState('setup'); // setup | loading | active | result
+  const [phase, setPhase] = useState('setup');
   const [config, setConfig] = useState({ section: '', difficulty: 'Mixed', count: 10 });
   const [session, setSession] = useState(null);
   const [current, setCurrent] = useState(0);
@@ -40,16 +41,17 @@ export default function AptitudePractice() {
     api.get('/aptitude/history').then((r) => setHistory(r.data)).catch(() => {});
   }, [phase]);
 
-  const startPractice = async () => {
+  const startPractice = async (selectedSection) => {
     setPhase('loading');
+    const finalConfig = selectedSection ? { ...config, section: selectedSection } : config;
     try {
-      const res = await api.post('/aptitude/practice/start', config);
+      const res = await api.post('/aptitude/practice/start', finalConfig);
       setSession(res.data);
       setAnswers({});
       setCurrent(0);
       setPhase('active');
     } catch {
-      toast.error('Failed to generate questions');
+      toast.error('Failed to generate aptitude questions');
       setPhase('setup');
     }
   };
@@ -76,86 +78,47 @@ export default function AptitudePractice() {
 
   if (phase === 'setup') {
     return (
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto space-y-6">
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="max-w-4xl mx-auto space-y-8">
+        
+        {/* Spec #12 Header */}
         <div>
-          <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-            <BookOpen size={24} className="text-primary-400" /> Aptitude Practice
-          </h1>
-          <p className="text-gray-400 text-sm mt-1">Practice quantitative, logical, and verbal aptitude</p>
+          <span className="text-xs font-extrabold uppercase tracking-widest text-[#B625D6]">PRACTICE MODULE</span>
+          <h1 className="text-3xl font-extrabold text-[#151522] tracking-tight">Aptitude Practice</h1>
+          <p className="text-sm text-[#5F6070] mt-1">Improve your quantitative, logical, and analytical reasoning skills.</p>
         </div>
 
-        <Card>
-          <h2 className="font-semibold text-white mb-4">Configure Practice Session</h2>
-          <div className="space-y-5">
-            <div>
-              <label className="text-sm font-medium text-gray-300 block mb-2">Section</label>
-              <div className="flex flex-wrap gap-2">
-                <button
-                  onClick={() => setConfig((c) => ({ ...c, section: '' }))}
-                  className={`px-3 py-1.5 rounded-xl text-sm border transition-all ${!config.section ? 'bg-primary-500/20 border-primary-500/50 text-primary-300' : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'}`}
-                >
-                  Mixed
-                </button>
-                {SECTIONS.map((s) => (
-                  <button
-                    key={s}
-                    onClick={() => setConfig((c) => ({ ...c, section: s }))}
-                    className={`px-3 py-1.5 rounded-xl text-sm border transition-all ${config.section === s ? 'bg-primary-500/20 border-primary-500/50 text-primary-300' : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'}`}
-                  >
-                    {s}
-                  </button>
-                ))}
+        {/* Clean Category Cards (Spec #12) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+          {CATEGORIES.map(({ id, title, desc, icon: Icon, bg, color }) => (
+            <div key={id} className="bg-white rounded-2xl p-6 border border-[#E9E7EF] shadow-xs hover:shadow-md transition-all flex flex-col justify-between">
+              <div>
+                <div className={`w-12 h-12 rounded-2xl ${bg} flex items-center justify-center mb-4`}>
+                  <Icon size={22} className={color} />
+                </div>
+                <h3 className="text-base font-bold text-[#151522] mb-1">{title}</h3>
+                <p className="text-xs text-[#5F6070] leading-relaxed mb-6">{desc}</p>
               </div>
-            </div>
 
-            <div>
-              <label className="text-sm font-medium text-gray-300 block mb-2">Difficulty</label>
-              <div className="flex gap-2">
-                {['Easy', 'Medium', 'Hard', 'Mixed'].map((d) => (
-                  <button
-                    key={d}
-                    onClick={() => setConfig((c) => ({ ...c, difficulty: d }))}
-                    className={`px-3 py-1.5 rounded-xl text-sm border transition-all ${config.difficulty === d ? 'bg-primary-500/20 border-primary-500/50 text-primary-300' : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'}`}
-                  >
-                    {d}
-                  </button>
-                ))}
-              </div>
+              <Button onClick={() => startPractice(id)} variant="primary" size="sm" className="w-full">
+                Start Practice →
+              </Button>
             </div>
+          ))}
+        </div>
 
-            <div>
-              <label className="text-sm font-medium text-gray-300 block mb-2">Number of Questions</label>
-              <div className="flex gap-2">
-                {[5, 10, 15, 20].map((n) => (
-                  <button
-                    key={n}
-                    onClick={() => setConfig((c) => ({ ...c, count: n }))}
-                    className={`px-3 py-1.5 rounded-xl text-sm border transition-all ${config.count === n ? 'bg-primary-500/20 border-primary-500/50 text-primary-300' : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'}`}
-                  >
-                    {n}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-          <Button onClick={startPractice} className="mt-6 w-full" size="lg">
-            Generate Questions <ChevronRight size={16} />
-          </Button>
-        </Card>
-
+        {/* History */}
         {history.length > 0 && (
           <Card>
-            <h2 className="font-semibold text-white mb-4">Recent Sessions</h2>
+            <h2 className="font-bold text-[#151522] text-base mb-4">Past Aptitude Logs</h2>
             <div className="space-y-2">
               {history.slice(0, 5).map((h) => (
-                <div key={h.id} className="flex items-center justify-between p-3 rounded-xl bg-white/3 text-sm">
-                  <span className="text-gray-300">{h.section || 'Mixed'}</span>
+                <div key={h.id} className="flex items-center justify-between p-3.5 rounded-xl bg-[#FAFAFC] border border-[#E9E7EF] text-xs">
+                  <span className="font-bold text-[#151522]">{h.section || 'Mixed Aptitude'}</span>
                   <div className="flex items-center gap-3">
-                    <span className="text-primary-300 font-medium">{h.score}%</span>
-                    <Badge color={h.score >= 70 ? 'green' : h.score >= 40 ? 'yellow' : 'red'}>
-                      {h.score >= 70 ? 'Good' : h.score >= 40 ? 'Average' : 'Needs Work'}
+                    <span className="text-[#B625D6] font-bold">{h.score}%</span>
+                    <Badge color={h.score >= 70 ? 'green' : h.score >= 40 ? 'yellow' : 'red'} size="xs">
+                      {h.score >= 70 ? 'Passed' : 'Average'}
                     </Badge>
-                    <span className="text-gray-500">{new Date(h.completed_at).toLocaleDateString()}</span>
                   </div>
                 </div>
               ))}
@@ -170,8 +133,8 @@ export default function AptitudePractice() {
     return (
       <div className="flex items-center justify-center min-h-96">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-3" />
-          <p className="text-white">Generating questions with AI...</p>
+          <div className="w-10 h-10 border-3 border-[#B625D6] border-t-transparent rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-xs font-bold text-[#151522]">Generating Aptitude Assessment with AI...</p>
         </div>
       </div>
     );
@@ -179,109 +142,66 @@ export default function AptitudePractice() {
 
   if (phase === 'result' && result) {
     return (
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto space-y-6">
-        <Card className="text-center">
-          <div className={`text-5xl font-bold mb-2 ${result.score >= 70 ? 'text-green-400' : result.score >= 40 ? 'text-yellow-400' : 'text-red-400'}`}>
+      <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto space-y-6">
+        <Card className="text-center py-10" topGradient>
+          <div className={`text-5xl font-black mb-2 ${result.score >= 70 ? 'text-emerald-600' : result.score >= 40 ? 'text-amber-600' : 'text-red-600'}`}>
             {result.score}%
           </div>
-          <p className="text-white font-semibold text-lg">{result.correct}/{result.total} Correct</p>
-          <p className="text-primary-300 text-sm mt-1">+{result.xp} XP Earned</p>
-          <Button onClick={() => setPhase('setup')} variant="secondary" className="mt-4">
+          <p className="text-[#151522] font-bold text-base">{result.correct} of {result.total} Correct Answers</p>
+          <p className="text-[#B625D6] text-xs font-bold mt-1">+{result.xp} XP Earned</p>
+          <Button onClick={() => setPhase('setup')} variant="primary" className="mt-5">
             <RotateCcw size={14} /> Practice Again
           </Button>
         </Card>
-
-        <div className="space-y-3">
-          {result.detailedResults?.map((q, i) => (
-            <div key={i} className={`glass rounded-xl p-4 border ${q.is_correct ? 'border-green-500/20' : 'border-red-500/20'}`}>
-              <div className="flex items-start gap-3">
-                {q.is_correct
-                  ? <CheckCircle size={18} className="text-green-400 flex-shrink-0 mt-0.5" />
-                  : <XCircle size={18} className="text-red-400 flex-shrink-0 mt-0.5" />}
-                <div className="flex-1">
-                  <p className="text-sm text-white mb-2">{q.question_text}</p>
-                  <div className="space-y-1">
-                    {q.options?.map((opt, j) => (
-                      <div
-                        key={j}
-                        className={`text-xs px-3 py-1.5 rounded-lg ${
-                          j === q.correct_option ? 'bg-green-500/15 text-green-300' :
-                          j === q.user_answer && !q.is_correct ? 'bg-red-500/15 text-red-300' :
-                          'text-gray-500'
-                        }`}
-                      >
-                        {opt}
-                        {j === q.correct_option && ' ✓'}
-                        {j === q.user_answer && !q.is_correct && ' ✗'}
-                      </div>
-                    ))}
-                  </div>
-                  {q.explanation && (
-                    <p className="text-xs text-gray-400 mt-2 bg-white/3 rounded-lg p-2">{q.explanation}</p>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
       </motion.div>
     );
   }
 
-  // Active session
+  // Active Spec #12 Interface: Question 12 of 30, Progress bar, Options, Sublte timer
   return (
-    <div className="max-w-3xl mx-auto space-y-4">
-      <div className="flex items-center justify-between">
-        <p className="text-sm text-gray-400">Question {current + 1} of {questions.length}</p>
-        <div className="flex items-center gap-1.5 glass px-3 py-1.5 rounded-xl text-sm">
-          <Clock size={14} className="text-primary-400" />
-          <span className="text-white font-mono">{timerDisplay}</span>
+    <div className="max-w-3xl mx-auto space-y-5">
+      <div className="bg-white rounded-2xl p-4 border border-[#E9E7EF] flex items-center justify-between">
+        <div>
+          <span className="text-xs font-extrabold text-[#B625D6] uppercase">Question {current + 1} of {questions.length}</span>
+          <p className="text-xs text-[#5F6070]">{q?.section || 'Aptitude Practice'}</p>
+        </div>
+        <div className="flex items-center gap-1.5 bg-[#FAFAFC] px-3 py-1.5 rounded-xl text-xs font-mono font-bold text-[#151522] border border-[#E9E7EF]">
+          <Clock size={14} className="text-[#B625D6]" />
+          <span>{timerDisplay}</span>
         </div>
       </div>
 
-      <ProgressBar value={((current + 1) / questions.length) * 100} />
+      <ProgressBar value={((current + 1) / questions.length) * 100} color="primary" size="sm" />
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={current}
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -20 }}
-          className="glass rounded-2xl p-6 space-y-4"
-        >
-          <div className="flex items-center gap-2">
-            <Badge color="primary">{q?.section}</Badge>
-            <Badge color={q?.difficulty === 'Easy' ? 'green' : q?.difficulty === 'Hard' ? 'red' : 'yellow'}>{q?.difficulty}</Badge>
-          </div>
-          <p className="text-white text-lg font-medium leading-relaxed">{q?.question_text}</p>
-          <div className="space-y-2">
-            {q?.options?.map((opt, i) => (
-              <button
-                key={i}
-                onClick={() => setAnswers((prev) => ({ ...prev, [current]: i }))}
-                className={`w-full text-left px-4 py-3 rounded-xl border transition-all text-sm ${
-                  answers[current] === i
-                    ? 'bg-primary-500/20 border-primary-500/60 text-primary-200'
-                    : 'bg-white/3 border-white/10 text-gray-300 hover:bg-white/8 hover:border-white/20'
-                }`}
-              >
-                {opt}
-              </button>
-            ))}
-          </div>
-        </motion.div>
-      </AnimatePresence>
+      <div className="bg-white rounded-3xl p-7 border border-[#E9E7EF] shadow-xs space-y-5">
+        <p className="text-[#151522] text-lg font-bold leading-relaxed">{q?.question_text}</p>
+        <div className="space-y-2.5">
+          {q?.options?.map((opt, i) => (
+            <button
+              key={i}
+              onClick={() => setAnswers((prev) => ({ ...prev, [current]: i }))}
+              className={`w-full text-left px-4 py-3.5 rounded-xl border transition-all text-xs sm:text-sm font-semibold cursor-pointer ${
+                answers[current] === i
+                  ? 'bg-[#F4E8FF] border-[#B625D6] text-[#B625D6]'
+                  : 'bg-white border-[#E9E7EF] text-[#5F6070] hover:bg-slate-50'
+              }`}
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
+      </div>
 
       <div className="flex items-center justify-between">
         <Button variant="secondary" size="sm" onClick={() => setCurrent((c) => Math.max(0, c - 1))} disabled={current === 0}>
           Previous
         </Button>
         {current < questions.length - 1 ? (
-          <Button size="sm" onClick={() => setCurrent((c) => c + 1)}>
+          <Button size="sm" variant="primary" onClick={() => setCurrent((c) => c + 1)}>
             Next <ChevronRight size={14} />
           </Button>
         ) : (
-          <Button size="sm" onClick={handleSubmit} loading={submitting}>Submit</Button>
+          <Button size="sm" variant="primary" onClick={handleSubmit} loading={submitting}>Submit Test</Button>
         )}
       </div>
     </div>

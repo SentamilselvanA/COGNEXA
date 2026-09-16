@@ -2,28 +2,29 @@ import { motion } from 'framer-motion';
 
 const variants = {
   primary: 'btn-primary text-white font-semibold',
-  secondary: 'bg-slate-800/80 hover:bg-slate-700/80 text-slate-200 border border-slate-700/60 hover:border-slate-600',
-  danger: 'bg-red-500/15 hover:bg-red-500/25 text-red-400 border border-red-500/25 hover:border-red-500/50',
-  ghost: 'hover:bg-white/6 text-slate-400 hover:text-white',
-  outline: 'border border-violet-500/40 text-violet-400 hover:bg-violet-500/10 hover:border-violet-500/70',
-  success: 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-400 border border-emerald-500/25',
+  secondary: 'bg-white hover:bg-slate-50 text-[#151522] border border-[#E9E7EF] hover:border-[#D8D6E2] shadow-xs',
+  danger: 'bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 shadow-xs',
+  ghost: 'hover:bg-slate-100 text-[#5F6070] hover:text-[#151522]',
+  outline: 'border border-[#B625D6] text-[#B625D6] hover:bg-[#F4E8FF] shadow-xs',
+  success: 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 shadow-xs',
+  glow: 'btn-primary text-white font-semibold',
 };
 
 const sizes = {
   xs: 'px-2.5 py-1 text-xs rounded-lg',
   sm: 'px-3.5 py-1.5 text-sm rounded-xl',
   md: 'px-5 py-2.5 text-sm rounded-xl',
-  lg: 'px-7 py-3.5 text-base rounded-2xl',
-  xl: 'px-9 py-4 text-lg rounded-2xl',
+  lg: 'px-7 py-3 text-base rounded-xl',
+  xl: 'px-9 py-3.5 text-lg rounded-xl',
 };
 
 export default function Button({ children, variant = 'primary', size = 'md', loading, className = '', ...props }) {
   return (
     <motion.button
-      whileHover={{ scale: 1.02, y: -1 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ duration: 0.15 }}
-      className={`inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none ${variants[variant]} ${sizes[size]} ${className}`}
+      whileHover={{ scale: 1.01, y: -1 }}
+      whileTap={{ scale: 0.98 }}
+      transition={{ duration: 0.15, ease: 'easeOut' }}
+      className={`inline-flex items-center justify-center gap-2 font-medium transition-all duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none select-none ${variants[variant] || variants.primary} ${sizes[size] || sizes.md} ${className}`}
       disabled={loading || props.disabled}
       {...props}
     >

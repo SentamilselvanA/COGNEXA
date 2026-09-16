@@ -1,10 +1,10 @@
 export default function Skeleton({ className = '' }) {
-  return <div className={`shimmer rounded-xl bg-slate-800/60 ${className}`} />;
+  return <div className={`animate-pulse rounded-xl bg-slate-200 ${className}`} />;
 }
 
 export function SkeletonCard() {
   return (
-    <div className="glass rounded-2xl p-6 space-y-4 card-shadow">
+    <div className="bg-white rounded-2xl p-6 space-y-4 border border-[#E9E7EF] shadow-xs">
       <div className="flex items-center gap-3">
         <Skeleton className="w-10 h-10 rounded-xl" />
         <div className="flex-1 space-y-2">

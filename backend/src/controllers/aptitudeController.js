@@ -15,13 +15,13 @@ const ASSESSMENT_SECTIONS = [
 // ─── Initial Assessment ───────────────────────────────────────────────────────
 
 const startAssessment = async (req, res) => {
-  // Check if already completed
+  // Check if already completed — return 200 with a flag so frontend can redirect
   const existing = await pool.query(
     `SELECT id FROM aptitude_assessments WHERE user_id=$1 AND status='completed'`,
     [req.user.id]
   );
   if (existing.rows.length > 0) {
-    return res.status(400).json({ message: 'Assessment already completed' });
+    return res.status(200).json({ alreadyCompleted: true, message: 'Assessment already completed' });
   }
 
   let questions;

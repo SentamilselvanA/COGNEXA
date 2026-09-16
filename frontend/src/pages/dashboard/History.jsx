@@ -60,11 +60,12 @@ export default function History() {
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-white">Interview History</h1>
-          <p className="text-gray-400 text-sm mt-1">{total} total sessions</p>
+          <span className="text-xs font-extrabold uppercase tracking-widest text-[#B625D6] block mb-1">PRACTICE LOGS</span>
+          <h1 className="text-2xl font-extrabold text-[#151522] tracking-tight">Interview History</h1>
+          <p className="text-[#5F6070] text-xs mt-0.5">{total} total sessions recorded</p>
         </div>
         <Link to="/interview/setup">
-          <Button size="sm"><Mic size={14} /> New Interview</Button>
+          <Button size="sm" variant="primary"><Mic size={14} /> New Interview</Button>
         </Link>
       </div>
 
@@ -73,22 +74,22 @@ export default function History() {
         <div className="flex flex-col sm:flex-row gap-3">
           <form onSubmit={handleSearch} className="flex-1 flex gap-2">
             <div className="relative flex-1">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#8A8B98]" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search by role or company..."
-                className="w-full bg-white/5 border border-white/10 rounded-xl pl-9 pr-4 py-2 text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 text-sm"
+                className="w-full bg-[#FAFAFC] border border-[#E9E7EF] rounded-xl pl-9 pr-4 py-2.5 text-[#151522] placeholder-[#8A8B98] focus:outline-none focus:border-[#B625D6] text-sm"
               />
             </div>
             <Button type="submit" size="sm" variant="secondary">Search</Button>
           </form>
           <div className="flex items-center gap-2">
-            <Filter size={14} className="text-gray-400" />
+            <Filter size={14} className="text-[#8A8B98]" />
             <select
               value={statusFilter}
               onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
-              className="bg-white/5 border border-white/10 rounded-xl px-3 py-2 text-white text-sm focus:outline-none focus:border-primary-500"
+              className="bg-white border border-[#E9E7EF] rounded-xl px-3 py-2.5 text-[#151522] text-sm focus:outline-none focus:border-[#B625D6]"
             >
               <option value="">All Status</option>
               <option value="completed">Completed</option>
@@ -104,9 +105,9 @@ export default function History() {
         <div className="space-y-3">{Array.from({ length: 5 }).map((_, i) => <SkeletonCard key={i} />)}</div>
       ) : sessions.length === 0 ? (
         <Card className="text-center py-16">
-          <Mic size={40} className="text-gray-600 mx-auto mb-3" />
-          <p className="text-gray-400">No sessions found</p>
-          <Link to="/interview/setup" className="text-primary-400 text-sm hover:text-primary-300 mt-2 inline-block">
+          <Mic size={36} className="text-[#8A8B98] mx-auto mb-3" />
+          <p className="text-[#151522] font-bold text-sm">No sessions found</p>
+          <Link to="/interview/setup" className="text-[#B625D6] text-xs hover:underline mt-2 inline-block font-semibold">
             Start your first interview →
           </Link>
         </Card>
@@ -117,15 +118,15 @@ export default function History() {
               key={s.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              className="glass rounded-2xl p-4 flex items-center justify-between flex-wrap gap-4"
+              className="bg-white rounded-2xl p-4 border border-[#E9E7EF] shadow-xs flex items-center justify-between flex-wrap gap-4 hover:shadow-md transition-shadow"
             >
               <div className="flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-primary-500/10 flex items-center justify-center flex-shrink-0">
-                  <Mic size={18} className="text-primary-400" />
+                <div className="w-10 h-10 rounded-xl bg-[#F4E8FF] flex items-center justify-center flex-shrink-0">
+                  <Mic size={18} className="text-[#B625D6]" />
                 </div>
                 <div>
-                  <p className="font-medium text-white">{s.role}</p>
-                  <p className="text-xs text-gray-500">
+                  <p className="font-bold text-[#151522] text-sm">{s.role}</p>
+                  <p className="text-xs text-[#5F6070]">
                     {s.company || 'General'} · {s.interview_type} · {new Date(s.created_at).toLocaleDateString()}
                   </p>
                 </div>
@@ -133,7 +134,7 @@ export default function History() {
 
               <div className="flex items-center gap-3 flex-wrap">
                 {s.total_score && (
-                  <span className="text-sm font-semibold text-primary-300">{parseFloat(s.total_score).toFixed(1)}/10</span>
+                  <span className="text-sm font-bold text-[#B625D6]">{parseFloat(s.total_score).toFixed(1)}/10</span>
                 )}
                 <Badge color={statusColor[s.status] || 'gray'}>{s.status}</Badge>
                 {s.difficulty && <Badge color={difficultyColor[s.difficulty] || 'gray'}>{s.difficulty}</Badge>}
@@ -141,16 +142,16 @@ export default function History() {
                 <div className="flex items-center gap-1">
                   {s.status === 'completed' && (
                     <Link to={`/interview/${s.id}/results`}>
-                      <Button variant="ghost" size="sm"><Eye size={14} /> Results</Button>
+                      <Button variant="outline" size="sm"><Eye size={14} /> Results</Button>
                     </Link>
                   )}
                   {(s.status === 'active' || s.status === 'pending') && (
                     <Link to={`/interview/${s.id}`}>
-                      <Button variant="ghost" size="sm"><RotateCcw size={14} /> Continue</Button>
+                      <Button variant="secondary" size="sm"><RotateCcw size={14} /> Continue</Button>
                     </Link>
                   )}
                   <Button variant="ghost" size="sm" onClick={() => handleDelete(s.id)}>
-                    <Trash2 size={14} className="text-red-400" />
+                    <Trash2 size={14} className="text-red-500" />
                   </Button>
                 </div>
               </div>
@@ -161,11 +162,11 @@ export default function History() {
 
       {/* Pagination */}
       {total > limit && (
-        <div className="flex items-center justify-center gap-2">
+        <div className="flex items-center justify-center gap-3">
           <Button variant="secondary" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
             Previous
           </Button>
-          <span className="text-sm text-gray-400">Page {page} of {Math.ceil(total / limit)}</span>
+          <span className="text-sm text-[#5F6070] font-semibold">Page {page} of {Math.ceil(total / limit)}</span>
           <Button variant="secondary" size="sm" onClick={() => setPage((p) => p + 1)} disabled={page >= Math.ceil(total / limit)}>
             Next
           </Button>

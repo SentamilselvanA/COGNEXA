@@ -51,26 +51,29 @@ export default function Profile() {
   return (
     <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-white">Profile Settings</h1>
-        <p className="text-gray-400 text-sm mt-1">Manage your account information</p>
+        <span className="text-xs font-extrabold uppercase tracking-widest text-[#B625D6] block mb-1">ACCOUNT</span>
+        <h1 className="text-2xl font-extrabold text-[#151522] tracking-tight">Profile Settings</h1>
+        <p className="text-[#5F6070] text-xs mt-0.5">Manage your account information and security</p>
       </div>
 
-      {/* Avatar */}
+      {/* Avatar Card */}
       <Card className="flex items-center gap-4">
-        <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary-500 to-accent-600 flex items-center justify-center text-white text-2xl font-bold flex-shrink-0">
+        <div className="w-16 h-16 rounded-2xl bg-[#B625D6] flex items-center justify-center text-white text-2xl font-bold flex-shrink-0 shadow-md shadow-purple-500/20">
           {user?.name?.[0]?.toUpperCase()}
         </div>
         <div>
-          <p className="font-semibold text-white">{user?.name}</p>
-          <p className="text-gray-400 text-sm">{user?.email}</p>
-          <p className="text-xs text-primary-400 mt-1 capitalize">{user?.role}</p>
+          <p className="font-bold text-[#151522] text-base">{user?.name}</p>
+          <p className="text-[#5F6070] text-xs">{user?.email}</p>
+          <span className="text-[10px] font-bold text-[#B625D6] bg-[#F4E8FF] px-2 py-0.5 rounded-lg mt-1 inline-block capitalize">
+            {user?.role} · {user?.user_level || 'Beginner'}
+          </span>
         </div>
       </Card>
 
       {/* Profile Form */}
       <Card>
-        <h2 className="font-semibold text-white mb-4 flex items-center gap-2">
-          <User size={16} className="text-primary-400" /> Personal Information
+        <h2 className="font-bold text-[#151522] mb-5 flex items-center gap-2 text-base">
+          <User size={16} className="text-[#B625D6]" /> Personal Information
         </h2>
         <form onSubmit={handleSubmit(onSaveProfile)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -88,15 +91,15 @@ export default function Profile() {
               {...register('github')} />
           </div>
           <div>
-            <label className="text-sm font-medium text-gray-300 block mb-1.5">Bio</label>
+            <label className="text-xs font-bold text-[#151522] uppercase tracking-wider block mb-1.5">Bio</label>
             <textarea
               placeholder="Tell us about yourself..."
               rows={3}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-primary-500 resize-none text-sm"
+              className="w-full bg-[#FAFAFC] border border-[#E9E7EF] rounded-xl px-4 py-3 text-[#151522] placeholder-[#8A8B98] focus:outline-none focus:border-[#B625D6] resize-none text-sm transition-all"
               {...register('bio')}
             />
           </div>
-          <Button type="submit" loading={saving}>
+          <Button type="submit" loading={saving} variant="primary">
             <Save size={16} /> Save Changes
           </Button>
         </form>
@@ -104,8 +107,8 @@ export default function Profile() {
 
       {/* Change Password */}
       <Card>
-        <h2 className="font-semibold text-white mb-4 flex items-center gap-2">
-          <Lock size={16} className="text-primary-400" /> Change Password
+        <h2 className="font-bold text-[#151522] mb-5 flex items-center gap-2 text-base">
+          <Lock size={16} className="text-[#B625D6]" /> Change Password
         </h2>
         <form onSubmit={handlePass(onChangePassword)} className="space-y-4">
           <Input label="Current Password" icon={Lock} type="password" placeholder="Current password"

@@ -3,9 +3,10 @@ const { generateMCQQuestions } = require('../services/groqService');
 const { updateUserProgress, updateStreak } = require('./aptitudeController');
 
 const MCQ_TOPICS = [
-  'Operating Systems', 'DBMS', 'Computer Networks', 'OOP',
-  'Java', 'Python', 'C++', 'SQL', 'React', 'Node.js',
-  'JavaScript', 'System Design', 'Git', 'Linux',
+  'DSA', 'OOP', 'DBMS', 'Operating Systems',
+  'Computer Networks', 'Java', 'C++', 'Python',
+  'JavaScript', 'SQL', 'System Design', 'Git',
+  'React', 'Node.js',
 ];
 
 const getTopics = (req, res) => res.json(MCQ_TOPICS);

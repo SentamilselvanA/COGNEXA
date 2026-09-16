@@ -12,21 +12,21 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' })
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+            className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs"
             onClick={onClose}
           />
           <motion.div
-            initial={{ opacity: 0, scale: 0.93, y: 24 }}
+            initial={{ opacity: 0, scale: 0.95, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.93, y: 24 }}
+            exit={{ opacity: 0, scale: 0.95, y: 16 }}
             transition={{ type: 'spring', damping: 28, stiffness: 380 }}
-            className={`relative w-full ${sizes[size]} glass-dark rounded-3xl p-7 z-10 card-shadow`}
+            className={`relative w-full ${sizes[size]} bg-white rounded-3xl p-7 z-10 border border-[#E9E7EF] shadow-xl`}
           >
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold text-white tracking-tight">{title}</h2>
+            <div className="flex items-center justify-between mb-5 pb-3 border-b border-[#E9E7EF]">
+              <h2 className="text-lg font-bold text-[#151522] tracking-tight">{title}</h2>
               <button
                 onClick={onClose}
-                className="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition-all"
+                className="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-[#5F6070] hover:text-[#151522] transition-all cursor-pointer"
               >
                 <X size={16} />
               </button>

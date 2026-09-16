@@ -38,17 +38,17 @@ export default function App() {
             position="top-right"
             toastOptions={{
               style: {
-                background: 'rgba(15,23,42,0.95)',
-                color: '#f1f5f9',
-                border: '1px solid rgba(148,163,184,0.1)',
+                background: '#FFFFFF',
+                color: '#151522',
+                border: '1px solid #E9E7EF',
                 borderRadius: '14px',
-                backdropFilter: 'blur(20px)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.4), 0 0 0 1px rgba(124,58,237,0.1)',
-                fontSize: '14px',
+                boxShadow: '0 8px 24px rgba(21,21,34,0.08)',
+                fontSize: '13px',
                 fontFamily: 'Plus Jakarta Sans, Inter, sans-serif',
+                fontWeight: '600',
               },
-              success: { iconTheme: { primary: '#a855f7', secondary: '#fff' } },
-              error: { iconTheme: { primary: '#f87171', secondary: '#fff' } },
+              success: { iconTheme: { primary: '#B625D6', secondary: '#fff' } },
+              error: { iconTheme: { primary: '#ef4444', secondary: '#fff' } },
             }}
           />
           <Routes>

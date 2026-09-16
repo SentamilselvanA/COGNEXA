@@ -1,37 +1,33 @@
 import { Outlet, useLocation } from 'react-router-dom';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import Sidebar from './Sidebar';
-
-const PAGE_TITLES = {
-  '/dashboard': 'Dashboard',
-  '/learn': 'Learning Hub',
-  '/learn/aptitude': 'Aptitude Practice',
-  '/learn/coding': 'Coding Practice',
-  '/learn/mcq': 'MCQ Practice',
-  '/learn/assistant': 'AI Assistant',
-  '/interview/setup': 'New Interview',
-  '/history': 'Interview History',
-  '/resume': 'Resume',
-  '/profile': 'Profile',
-  '/admin': 'Admin Panel',
-};
+import TopBar from './TopBar';
 
 export default function AppLayout() {
   const location = useLocation();
-  const title = Object.entries(PAGE_TITLES).find(([path]) =>
-    location.pathname === path || location.pathname.startsWith(path + '/')
-  )?.[1] || 'Cognexa';
+  const [sidebarWidth, setSidebarWidth] = useState(240);
+
+  useEffect(() => {
+    const handler = (e) => setSidebarWidth(e.detail?.width || 240);
+    window.addEventListener('sidebar-resize', handler);
+    return () => window.removeEventListener('sidebar-resize', handler);
+  }, []);
 
   return (
-    <div className="min-h-screen gradient-bg grid-pattern text-white">
-      <Sidebar />
-      <main className="lg:pl-[248px] pt-16 lg:pt-0 min-h-screen transition-all duration-300">
+    <div className="min-h-screen bg-[#FAFAFC] text-[#151522]">
+      <Sidebar onWidthChange={(w) => setSidebarWidth(w)} />
+      <TopBar sidebarWidth={sidebarWidth} />
+      <main
+        className="pt-16 lg:pt-20 min-h-screen transition-all duration-300"
+        style={{ paddingLeft: typeof window !== 'undefined' && window.innerWidth >= 1024 ? `${sidebarWidth}px` : 0 }}
+      >
         <motion.div
           key={location.pathname}
-          initial={{ opacity: 0, y: 12 }}
+          initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, ease: [0.4, 0, 0.2, 1] }}
-          className="p-5 lg:p-8 max-w-7xl mx-auto"
+          transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+          className="p-4 sm:p-6 lg:p-8 max-w-[1360px] mx-auto space-y-6"
         >
           <Outlet />
         </motion.div>

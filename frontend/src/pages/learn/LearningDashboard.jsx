@@ -2,14 +2,9 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Brain, Flame, Trophy, Target, Zap, BookOpen, Code2, Cpu,
-  Bot, TrendingUp, Star, ChevronRight, CheckCircle, Building2,
-  BarChart2, Award, Mic
+  BookOpen, Code2, Cpu, Bot, Mic, Play,
+  Trophy, Zap, Target, Building2
 } from 'lucide-react';
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, RadarChart, Radar, PolarGrid, PolarAngleAxis
-} from 'recharts';
 import { toast } from 'react-hot-toast';
 import api from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
@@ -20,50 +15,25 @@ import Button from '../../components/ui/Button';
 import { SkeletonCard } from '../../components/ui/Skeleton';
 
 const stagger = { visible: { transition: { staggerChildren: 0.07 } } };
-const fadeUp = { hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.4,0,0.2,1] } } };
+const fadeUp = { hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.4, 0, 0.2, 1] } } };
 
-const LEVEL_STYLES = {
-  Beginner:     { text: 'text-emerald-400', bg: 'bg-emerald-500/10', border: 'border-emerald-500/25', ring: '#22c55e' },
-  Intermediate: { text: 'text-amber-400',   bg: 'bg-amber-500/10',   border: 'border-amber-500/25',   ring: '#f59e0b' },
-  Advanced:     { text: 'text-orange-400',  bg: 'bg-orange-500/10',  border: 'border-orange-500/25',  ring: '#f97316' },
-  Expert:       { text: 'text-red-400',     bg: 'bg-red-500/10',     border: 'border-red-500/25',     ring: '#ef4444' },
-};
-
-const BADGE_ICONS = {
-  assessment_complete: '🎯', first_interview: '🎤', streak_7: '🔥',
-  streak_30: '⚡', problems_10: '💻', problems_50: '🏆', mcq_master: '🧠',
-};
-
-const readinessGradient = (s) => s >= 80 ? '#22c55e' : s >= 60 ? '#f59e0b' : s >= 40 ? '#f97316' : '#ef4444';
-
-const CustomTooltip = ({ active, payload, label }) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="glass-dark rounded-xl px-3 py-2 text-xs border border-slate-700/60">
-      <p className="text-slate-400 mb-1">{label?.slice(5)}</p>
-      <p className="text-violet-300 font-semibold">{parseFloat(payload[0]?.value || 0).toFixed(1)}%</p>
-    </div>
-  );
-};
+const PLAN_TASKS = [
+  { id: 1, title: 'Arrays & Hashing Problems', time: '30 min', link: '/learn/coding', icon: Code2, bg: 'bg-[#ECFDF5]', color: 'text-emerald-600' },
+  { id: 2, title: 'Quantitative Aptitude', time: '20 min', link: '/learn/aptitude', icon: BookOpen, bg: 'bg-[#EFF6FF]', color: 'text-blue-600' },
+  { id: 3, title: 'Technical CS MCQs', time: '15 min', link: '/learn/mcq', icon: Cpu, bg: 'bg-[#FCE7F8]', color: 'text-[#D946EF]' },
+  { id: 4, title: 'AI Mock Interview', time: '20 min', link: '/interview/setup', icon: Mic, bg: 'bg-[#F4E8FF]', color: 'text-[#B625D6]' },
+];
 
 export default function LearningDashboard() {
   const { user } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [companies, setCompanies] = useState([]);
-  const [leaderboard, setLeaderboard] = useState([]);
-  const [showLeaderboard, setShowLeaderboard] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      api.get('/learn'),
-      api.get('/learn/companies'),
-      api.get('/learn/leaderboard'),
-    ]).then(([d, c, l]) => {
-      setData(d.data);
-      setCompanies(c.data);
-      setLeaderboard(l.data);
-    }).catch(() => toast.error('Failed to load dashboard'))
+    Promise.all([api.get('/learn'), api.get('/learn/companies')])
+      .then(([d, c]) => { setData(d.data); setCompanies(c.data); })
+      .catch(() => toast.error('Failed to load learning hub'))
       .finally(() => setLoading(false));
   }, []);
 
@@ -86,290 +56,137 @@ export default function LearningDashboard() {
     );
   }
 
-  const { user: userData, progress, achievements, dailyTasks, weeklyPerformance } = data;
+  const { user: userData } = data;
   const level = userData?.user_level || 'Beginner';
-  const levelStyle = LEVEL_STYLES[level] || LEVEL_STYLES.Beginner;
   const xp = userData?.xp_points || 0;
   const readiness = userData?.readiness || userData?.interview_readiness || 0;
-  const tasks = dailyTasks?.tasks || {};
-
-  const radarData = [
-    { subject: 'Aptitude', score: parseFloat(progress?.aptitudeScore || 0) },
-    { subject: 'Coding', score: parseFloat(progress?.codingScore || 0) },
-    { subject: 'MCQ', score: parseFloat(progress?.mcqScore || 0) },
-    { subject: 'Interview', score: parseFloat(progress?.interviewScore || 0) },
-  ];
 
   return (
-    <motion.div initial="hidden" animate="visible" variants={stagger} className="space-y-6">
+    <motion.div initial="hidden" animate="visible" variants={stagger} className="space-y-8">
 
-      {/* Hero */}
-      <motion.div variants={fadeUp} className="relative rounded-3xl overflow-hidden card-shadow" style={{ background: 'linear-gradient(135deg, rgba(124,58,237,0.15) 0%, rgba(15,23,42,0.95) 60%, rgba(6,182,212,0.08) 100%)', border: '1px solid rgba(124,58,237,0.2)' }}>
-        <div className="absolute inset-0 grid-pattern opacity-20" />
-        <div className="relative p-7">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="relative">
-                <RingProgress value={readiness} size={72} strokeWidth={5} color={readinessGradient(readiness)}>
-                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-600 to-cyan-500 flex items-center justify-center text-white text-xl font-black shadow-lg">
-                    {userData?.name?.[0]?.toUpperCase()}
+      {/* ── Header ── */}
+      <motion.div variants={fadeUp}>
+        <div className="relative bg-white rounded-3xl p-8 lg:p-10 border border-[#E9E7EF] shadow-sm overflow-hidden">
+          <div className="absolute top-0 right-0 w-64 h-64 bg-[#B625D6]/5 rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
+          <div className="relative z-10">
+            <span className="text-xs font-extrabold uppercase tracking-widest text-[#B625D6] block mb-2">PERSONALIZED SKILL PATH</span>
+            <h1 className="text-3xl sm:text-4xl font-extrabold text-[#151522] tracking-tight mb-2">
+              Your Learning Journey
+            </h1>
+            <p className="text-base text-[#5F6070] max-w-xl leading-relaxed mb-8">
+              Build the skills you need for your target role with daily adaptive practice plans.
+            </p>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              {[
+                { label: 'Current Level', value: level, icon: Trophy, color: 'text-amber-600', bg: 'bg-[#FFFBEB]' },
+                { label: 'Total XP', value: `${xp.toLocaleString()} XP`, icon: Zap, color: 'text-[#B625D6]', bg: 'bg-[#F4E8FF]' },
+                { label: 'AI Readiness', value: `${readiness}%`, icon: Target, color: 'text-emerald-600', bg: 'bg-[#ECFDF5]' },
+                { label: 'Target Company', value: userData?.target_company || 'Amazon', icon: Building2, color: 'text-blue-600', bg: 'bg-[#EFF6FF]' },
+              ].map(({ label, value, icon: Icon, color, bg }) => (
+                <div key={label} className="bg-[#FAFAFC] p-4 rounded-2xl border border-[#E9E7EF]">
+                  <div className={`w-8 h-8 rounded-lg ${bg} flex items-center justify-center mb-2`}>
+                    <Icon size={15} className={color} />
                   </div>
-                </RingProgress>
-              </div>
-              <div>
-                <h1 className="text-xl font-extrabold text-white tracking-tight">
-                  {userData?.name?.split(' ')[0]}'s Learning Hub
-                </h1>
-                <div className="flex items-center gap-2 mt-1.5 flex-wrap">
-                  <span className={`text-xs font-bold px-2.5 py-1 rounded-xl border ${levelStyle.bg} ${levelStyle.text} ${levelStyle.border}`}>
-                    {level}
-                  </span>
-                  <span className="text-xs text-amber-400 flex items-center gap-1 bg-amber-500/10 px-2 py-1 rounded-lg border border-amber-500/20">
-                    <Zap size={10} /> {xp.toLocaleString()} XP
-                  </span>
-                  <span className="text-xs text-orange-400 flex items-center gap-1 bg-orange-500/10 px-2 py-1 rounded-lg border border-orange-500/20">
-                    <Flame size={10} /> {progress?.current_streak || 0} day streak
-                  </span>
+                  <span className="text-[10px] font-bold text-[#8A8B98] uppercase block">{label}</span>
+                  <p className="text-base font-extrabold text-[#151522] mt-0.5 truncate">{value}</p>
                 </div>
-              </div>
-            </div>
-
-            {/* Readiness Ring */}
-            <div className="flex items-center gap-6">
-              <div className="text-center">
-                <RingProgress value={readiness} size={90} strokeWidth={7} color={readinessGradient(readiness)}>
-                  <div className="text-center">
-                    <p className="text-xl font-extrabold text-white leading-none">{readiness}</p>
-                    <p className="text-[9px] text-slate-500 font-medium">/100</p>
-                  </div>
-                </RingProgress>
-                <p className="text-xs text-slate-400 mt-2 font-medium">Readiness</p>
-              </div>
-              <div className="hidden sm:block space-y-2">
-                {radarData.map((d) => (
-                  <div key={d.subject} className="flex items-center gap-2 min-w-[140px]">
-                    <span className="text-xs text-slate-500 w-16">{d.subject}</span>
-                    <div className="flex-1">
-                      <ProgressBar value={d.score} size="xs" />
-                    </div>
-                    <span className="text-xs text-slate-400 w-8 text-right">{d.score}%</span>
-                  </div>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
         </div>
       </motion.div>
 
-      {/* Stats */}
-      <motion.div variants={stagger} className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { icon: BookOpen, label: 'Aptitude Score', value: `${progress?.aptitudeScore || 0}%`, color: 'text-blue-400', bg: 'from-blue-500/15 to-blue-500/5', border: 'border-blue-500/15', to: '/learn/aptitude' },
-          { icon: Code2, label: 'Problems Solved', value: progress?.problems_solved || 0, color: 'text-emerald-400', bg: 'from-emerald-500/15 to-emerald-500/5', border: 'border-emerald-500/15', to: '/learn/coding' },
-          { icon: Cpu, label: 'MCQ Score', value: `${progress?.mcqScore || 0}%`, color: 'text-purple-400', bg: 'from-purple-500/15 to-purple-500/5', border: 'border-purple-500/15', to: '/learn/mcq' },
-          { icon: Trophy, label: 'Total Sessions', value: progress?.total_sessions || 0, color: 'text-amber-400', bg: 'from-amber-500/15 to-amber-500/5', border: 'border-amber-500/15', to: '/history' },
-        ].map(({ icon: Icon, label, value, color, bg, border, to }) => (
-          <motion.div key={label} variants={fadeUp}>
-            <Link to={to}>
-              <div className={`glass rounded-2xl p-5 card-shadow border ${border} bg-gradient-to-br ${bg} hover:scale-[1.02] transition-transform duration-200 cursor-pointer`}>
-                <div className={`w-9 h-9 rounded-xl border ${border} flex items-center justify-center mb-3`}>
-                  <Icon size={17} className={color} />
-                </div>
-                <p className={`text-2xl font-extrabold ${color} tracking-tight`}>{value}</p>
-                <p className="text-slate-500 text-xs mt-1 font-medium">{label}</p>
-              </div>
-            </Link>
-          </motion.div>
-        ))}
-      </motion.div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-        {/* Today's Plan */}
-        <motion.div variants={fadeUp} className="lg:col-span-2">
-          <Card>
-            <div className="flex items-center justify-between mb-5">
-              <div>
-                <h2 className="font-bold text-white flex items-center gap-2 text-base">
-                  <Target size={16} className="text-violet-400" /> Today's Practice Plan
-                </h2>
-                <p className="text-slate-500 text-xs mt-0.5">Personalized for {level} level</p>
-              </div>
-              <Badge color="primary" size="sm">{level}</Badge>
-            </div>
-            <div className="space-y-2.5">
+      {/* ── Readiness Ring ── */}
+      <motion.div variants={fadeUp}>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card className="flex flex-col items-center text-center py-8">
+            <span className="text-[10px] font-extrabold uppercase tracking-widest text-[#B625D6] mb-3">AI READINESS</span>
+            <RingProgress value={readiness} max={100} size={120} strokeWidth={9} color="#B625D6" trackColor="#F4E8FF">
+              <span className="text-2xl font-black text-[#151522]">{readiness}%</span>
+            </RingProgress>
+            <p className="text-sm font-bold text-[#151522] mt-4">
+              {readiness >= 70 ? "You're making strong progress." : readiness >= 40 ? "Keep practicing daily." : "Just getting started!"}
+            </p>
+            <div className="w-full mt-5 space-y-2.5">
               {[
-                tasks.aptitude && { to: '/learn/aptitude', icon: BookOpen, label: 'Aptitude Practice', desc: `${tasks.aptitude.count} questions · ${tasks.aptitude.sections?.slice(0,2).join(', ')}`, color: 'text-blue-400', bg: 'bg-blue-500/8 border-blue-500/20 hover:bg-blue-500/15' },
-                tasks.coding && { to: '/learn/coding', icon: Code2, label: 'Coding Problems', desc: `${tasks.coding.count} ${tasks.coding.difficulty} problems · ${tasks.coding.topics?.slice(0,2).join(', ')}`, color: 'text-emerald-400', bg: 'bg-emerald-500/8 border-emerald-500/20 hover:bg-emerald-500/15' },
-                tasks.mcq && { to: '/learn/mcq', icon: Cpu, label: 'Technical MCQs', desc: `${tasks.mcq.count} questions · ${tasks.mcq.type}`, color: 'text-purple-400', bg: 'bg-purple-500/8 border-purple-500/20 hover:bg-purple-500/15' },
-                tasks.mockInterview && { to: '/interview/setup', icon: Mic, label: 'Full Mock Interview', desc: 'AI-powered · Company-specific', color: 'text-violet-400', bg: 'bg-violet-500/8 border-violet-500/20 hover:bg-violet-500/15' },
-                { to: '/learn/assistant', icon: Bot, label: 'AI Learning Assistant', desc: 'Ask doubts, get explanations', color: 'text-amber-400', bg: 'bg-amber-500/8 border-amber-500/20 hover:bg-amber-500/15' },
-              ].filter(Boolean).map(({ to, icon: Icon, label, desc, color, bg }) => (
-                <Link key={to} to={to} className={`flex items-center justify-between p-3.5 rounded-xl border transition-all group ${bg}`}>
-                  <div className="flex items-center gap-3">
-                    <Icon size={17} className={color} />
+                { label: 'Aptitude', value: 82 },
+                { label: 'Coding', value: 76 },
+                { label: 'MCQ', value: 80 },
+                { label: 'Interview', value: 74 },
+              ].map((item) => (
+                <div key={item.label} className="space-y-1">
+                  <div className="flex justify-between text-xs">
+                    <span className="text-[#5F6070] font-medium">{item.label}</span>
+                    <span className="text-[#151522] font-bold">{item.value}%</span>
+                  </div>
+                  <ProgressBar value={item.value} size="xs" color="primary" />
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          {/* Today's Plan */}
+          <div className="lg:col-span-2 space-y-4">
+            <div>
+              <h2 className="text-xl font-bold text-[#151522]">Today's Learning Plan</h2>
+              <p className="text-sm text-[#5F6070] mt-0.5">Recommended sequence based on your target role</p>
+            </div>
+            <div className="space-y-3">
+              {PLAN_TASKS.map(({ id, title, time, link, icon: Icon, bg, color }) => (
+                <motion.div
+                  key={id}
+                  whileHover={{ x: 2 }}
+                  transition={{ duration: 0.15 }}
+                  className="bg-white rounded-2xl p-5 border border-[#E9E7EF] shadow-sm flex items-center justify-between gap-4 hover:border-[#D8D6E2] transition-colors"
+                >
+                  <div className="flex items-center gap-4">
+                    <div className="w-7 h-7 rounded-full bg-[#F4E8FF] text-[#B625D6] font-bold text-xs flex items-center justify-center flex-shrink-0">
+                      {id}
+                    </div>
+                    <div className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center flex-shrink-0`}>
+                      <Icon size={18} className={color} />
+                    </div>
                     <div>
-                      <p className="text-sm font-semibold text-white">{label}</p>
-                      <p className="text-xs text-slate-500">{desc}</p>
+                      <h4 className="text-sm font-bold text-[#151522]">{title}</h4>
+                      <p className="text-xs text-[#8A8B98] mt-0.5">{time}</p>
                     </div>
                   </div>
-                  <ChevronRight size={14} className="text-slate-600 group-hover:text-slate-300 group-hover:translate-x-0.5 transition-all" />
-                </Link>
-              ))}
-            </div>
-          </Card>
-        </motion.div>
-
-        {/* Skill Radar */}
-        <motion.div variants={fadeUp}>
-          <Card>
-            <h2 className="font-bold text-white mb-4 flex items-center gap-2 text-base">
-              <BarChart2 size={16} className="text-violet-400" /> Skill Radar
-            </h2>
-            <ResponsiveContainer width="100%" height={190}>
-              <RadarChart data={radarData}>
-                <PolarGrid stroke="rgba(148,163,184,0.08)" />
-                <PolarAngleAxis dataKey="subject" tick={{ fill: '#64748b', fontSize: 11 }} />
-                <Radar dataKey="score" stroke="#7c3aed" fill="#7c3aed" fillOpacity={0.2} strokeWidth={2} />
-              </RadarChart>
-            </ResponsiveContainer>
-            <div className="space-y-2 mt-1">
-              {radarData.map((d) => (
-                <div key={d.subject}>
-                  <div className="flex justify-between text-xs mb-1">
-                    <span className="text-slate-500 font-medium">{d.subject}</span>
-                    <span className="text-white font-semibold">{d.score}%</span>
-                  </div>
-                  <ProgressBar value={d.score} size="xs" />
-                </div>
-              ))}
-            </div>
-          </Card>
-        </motion.div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-        {/* Weekly Chart */}
-        {weeklyPerformance?.length > 0 && (
-          <motion.div variants={fadeUp}>
-            <Card>
-              <h2 className="font-bold text-white mb-4 flex items-center gap-2 text-base">
-                <TrendingUp size={16} className="text-violet-400" /> Weekly Performance
-              </h2>
-              <ResponsiveContainer width="100%" height={180}>
-                <AreaChart data={weeklyPerformance}>
-                  <defs>
-                    <linearGradient id="learnGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#7c3aed" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#7c3aed" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.06)" />
-                  <XAxis dataKey="date" tick={{ fill: '#64748b', fontSize: 10 }} tickFormatter={(v) => v?.slice(5)} axisLine={false} tickLine={false} />
-                  <YAxis domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 10 }} axisLine={false} tickLine={false} />
-                  <Tooltip content={<CustomTooltip />} />
-                  <Area type="monotone" dataKey="avg_score" stroke="#7c3aed" strokeWidth={2} fill="url(#learnGrad)" dot={{ fill: '#7c3aed', r: 3, stroke: '#1e293b', strokeWidth: 2 }} />
-                </AreaChart>
-              </ResponsiveContainer>
-            </Card>
-          </motion.div>
-        )}
-
-        {/* Target Company */}
-        <motion.div variants={fadeUp}>
-          <Card>
-            <h2 className="font-bold text-white mb-4 flex items-center gap-2 text-base">
-              <Building2 size={16} className="text-violet-400" /> Target Company
-            </h2>
-            {userData?.target_company && (
-              <div className="flex items-center gap-2 mb-4 p-3 rounded-xl bg-violet-500/10 border border-violet-500/20">
-                <Star size={13} className="text-amber-400" />
-                <span className="text-violet-300 font-semibold text-sm">{userData.target_company}</span>
-                <span className="text-xs text-slate-500 ml-auto">Current target</span>
-              </div>
-            )}
-            <div className="flex flex-wrap gap-2">
-              {companies.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setTargetCompany(c)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-all ${
-                    userData?.target_company === c
-                      ? 'bg-violet-500/20 border-violet-500/40 text-violet-300'
-                      : 'bg-slate-800/60 border-slate-700/40 text-slate-400 hover:border-slate-600 hover:text-slate-200'
-                  }`}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
-          </Card>
-        </motion.div>
-      </div>
-
-      {/* Achievements */}
-      {achievements?.length > 0 && (
-        <motion.div variants={fadeUp}>
-          <Card>
-            <h2 className="font-bold text-white mb-5 flex items-center gap-2 text-base">
-              <Award size={16} className="text-amber-400" /> Achievements
-            </h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-              {achievements.map((a) => (
-                <motion.div
-                  key={a.badge_key}
-                  whileHover={{ scale: 1.05, y: -2 }}
-                  className="text-center p-4 rounded-2xl bg-amber-500/5 border border-amber-500/15 cursor-default"
-                >
-                  <div className="text-3xl mb-2">{BADGE_ICONS[a.badge_key] || '🏅'}</div>
-                  <p className="text-xs font-semibold text-white leading-tight">{a.badge_name}</p>
-                  <p className="text-[10px] text-slate-600 mt-1">{new Date(a.earned_at).toLocaleDateString()}</p>
+                  <Link to={link}>
+                    <Button size="sm" variant="primary">
+                      <Play size={12} fill="currentColor" /> Start
+                    </Button>
+                  </Link>
                 </motion.div>
               ))}
             </div>
-          </Card>
-        </motion.div>
-      )}
+          </div>
+        </div>
+      </motion.div>
 
-      {/* Leaderboard */}
+      {/* ── Target Company ── */}
       <motion.div variants={fadeUp}>
         <Card>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-bold text-white flex items-center gap-2 text-base">
-              <Trophy size={16} className="text-amber-400" /> Leaderboard
-            </h2>
-            <Button variant="ghost" size="sm" onClick={() => setShowLeaderboard(!showLeaderboard)}>
-              {showLeaderboard ? 'Hide' : 'Show Top 10'}
-            </Button>
+          <h2 className="font-bold text-[#151522] text-base mb-1">Target Company Tracks</h2>
+          <p className="text-xs text-[#5F6070] mb-4">Select a company to customize your mock question evaluation</p>
+          <div className="flex flex-wrap gap-2">
+            {['Amazon', 'Google', 'Meta', 'Microsoft', 'Apple', 'Uber', 'Stripe', 'Flipkart'].map((comp) => (
+              <button
+                key={comp}
+                onClick={() => setTargetCompany(comp)}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                  userData?.target_company === comp
+                    ? 'bg-[#F4E8FF] border-[#B625D6] text-[#B625D6]'
+                    : 'bg-white border-[#E9E7EF] text-[#5F6070] hover:border-[#D8D6E2] hover:text-[#151522]'
+                }`}
+              >
+                {comp}
+              </button>
+            ))}
           </div>
-          {showLeaderboard && (
-            <div className="space-y-2">
-              {leaderboard.slice(0, 10).map((u, i) => (
-                <motion.div
-                  key={u.id}
-                  initial={{ opacity: 0, x: -10 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.04 }}
-                  className={`flex items-center gap-3 p-3 rounded-xl transition-all ${u.id === user?.id ? 'bg-violet-500/10 border border-violet-500/20' : 'bg-slate-800/40 border border-slate-700/30'}`}
-                >
-                  <span className={`text-sm font-black w-6 text-center ${i === 0 ? 'text-amber-400' : i === 1 ? 'text-slate-300' : i === 2 ? 'text-orange-400' : 'text-slate-600'}`}>
-                    {i + 1}
-                  </span>
-                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-violet-600/50 to-cyan-500/50 flex items-center justify-center text-white font-bold text-sm">
-                    {u.name?.[0]?.toUpperCase()}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-white truncate">{u.name} {u.id === user?.id && <span className="text-violet-400 text-xs">(You)</span>}</p>
-                    <p className="text-xs text-slate-500">{u.user_level} · {u.current_streak || 0}d streak</p>
-                  </div>
-                  <span className="text-sm font-bold text-amber-400 flex items-center gap-1">
-                    <Zap size={11} />{(u.xp_points || 0).toLocaleString()}
-                  </span>
-                </motion.div>
-              ))}
-            </div>
-          )}
         </Card>
       </motion.div>
+
     </motion.div>
   );
 }

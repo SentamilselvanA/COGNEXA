@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft, ChevronRight, SkipForward, Bookmark,
-  BookmarkCheck, Clock, Send, AlertCircle
+  BookmarkCheck, Clock, Send, AlertCircle, FileEdit, CheckCircle2
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../../lib/api';
@@ -36,6 +36,7 @@ export default function InterviewScreen() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [confirmSubmit, setConfirmSubmit] = useState(false);
+  const [savingStatus, setSavingStatus] = useState('saved');
   const saveTimeout = useRef({});
   const timer = useTimer(!!session);
 
@@ -44,7 +45,6 @@ export default function InterviewScreen() {
       .then((res) => {
         setSession(res.data.session);
         setQuestions(res.data.questions);
-        // Restore saved answers
         const savedAnswers = {};
         const savedBookmarks = {};
         res.data.questions.forEach((q) => {
@@ -59,9 +59,12 @@ export default function InterviewScreen() {
   }, [id]);
 
   const saveAnswer = useCallback((questionId, answer) => {
+    setSavingStatus('saving');
     clearTimeout(saveTimeout.current[questionId]);
     saveTimeout.current[questionId] = setTimeout(() => {
-      api.put(`/interview/questions/${questionId}/answer`, { answer }).catch(() => {});
+      api.put(`/interview/questions/${questionId}/answer`, { answer })
+        .then(() => setSavingStatus('saved'))
+        .catch(() => setSavingStatus('error'));
     }, 800);
   }, []);
 
@@ -86,7 +89,6 @@ export default function InterviewScreen() {
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
-      // Save all pending answers first
       for (const [qId, answer] of Object.entries(answers)) {
         clearTimeout(saveTimeout.current[qId]);
         await api.put(`/interview/questions/${qId}/answer`, { answer }).catch(() => {});
@@ -105,74 +107,101 @@ export default function InterviewScreen() {
 
   const q = questions[current];
   const answeredCount = Object.values(answers).filter((a) => a?.trim()).length;
+  const currentAnswerLength = (answers[q?.id] || '').length;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4">
-      {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
+    <div className="max-w-4xl mx-auto space-y-6">
+      
+      {/* Spec #16 Header: Cognexa AI Interview, Question 4 / 10, Timer, Progress */}
+      <div className="bg-white rounded-2xl p-5 border border-[#E9E7EF] shadow-xs flex items-center justify-between flex-wrap gap-4">
         <div>
-          <h1 className="text-lg font-bold text-white">{session?.role}</h1>
-          <p className="text-gray-400 text-sm">{session?.company || 'General'} · {session?.interview_type}</p>
+          <span className="text-xs font-bold text-[#B625D6] uppercase tracking-wider block">Cognexa AI Interview</span>
+          <h1 className="text-lg font-extrabold text-[#151522] mt-0.5">{session?.role} Session</h1>
+          <p className="text-xs text-[#5F6070]">{session?.company || 'General Practice'} · {session?.interview_type} Round</p>
         </div>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 glass px-3 py-1.5 rounded-xl text-sm">
-            <Clock size={14} className="text-primary-400" />
-            <span className="text-white font-mono">{timer}</span>
+
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 bg-[#FAFAFC] px-3.5 py-2 rounded-xl border border-[#E9E7EF] text-xs font-mono font-bold text-[#151522]">
+            <Clock size={15} className="text-[#B625D6]" />
+            <span>{timer}</span>
           </div>
-          <span className="text-sm text-gray-400">{answeredCount}/{questions.length} answered</span>
+          <Badge color="primary" size="md">
+            Question {current + 1} / {questions.length}
+          </Badge>
         </div>
       </div>
 
-      {/* Progress */}
-      <div className="space-y-1">
-        <ProgressBar value={current + 1} max={questions.length} />
-        <div className="flex justify-between text-xs text-gray-500">
+      {/* Progress Bar */}
+      <div className="space-y-1.5">
+        <ProgressBar value={current + 1} max={questions.length} color="primary" size="sm" />
+        <div className="flex justify-between text-xs font-semibold text-[#8A8B98]">
           <span>Question {current + 1} of {questions.length}</span>
-          <span>{Math.round(((current + 1) / questions.length) * 100)}% complete</span>
+          <span>{answeredCount} Answered</span>
         </div>
       </div>
 
-      {/* Question Card */}
+      {/* Main Question & Answer Card */}
       <AnimatePresence mode="wait">
         <motion.div
           key={q?.id}
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: -20 }}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -10 }}
           transition={{ duration: 0.2 }}
-          className="glass rounded-2xl p-6 space-y-4"
+          className="bg-white rounded-3xl p-7 border border-[#E9E7EF] shadow-xs space-y-6"
         >
-          <div className="flex items-start justify-between gap-4">
+          {/* Question Metadata */}
+          <div className="flex items-center justify-between gap-4">
             <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-xs text-gray-500 font-mono">Q{q?.question_number}</span>
+              <span className="text-xs font-mono font-bold text-[#B625D6] bg-[#F4E8FF] px-2.5 py-1 rounded-lg">
+                Q{q?.question_number || current + 1}
+              </span>
               {q?.category && <Badge color="primary">{q.category}</Badge>}
               {q?.difficulty && <Badge color={difficultyColor[q.difficulty] || 'gray'}>{q.difficulty}</Badge>}
             </div>
+
             <button
               onClick={() => toggleBookmark(q?.id)}
-              className={`transition-colors flex-shrink-0 ${bookmarks[q?.id] ? 'text-yellow-400' : 'text-gray-500 hover:text-yellow-400'}`}
+              className={`p-2 rounded-xl border transition-all cursor-pointer ${
+                bookmarks[q?.id]
+                  ? 'bg-amber-50 border-amber-200 text-amber-600'
+                  : 'bg-slate-50 border-[#E9E7EF] text-[#8A8B98] hover:text-[#151522]'
+              }`}
             >
-              {bookmarks[q?.id] ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}
+              {bookmarks[q?.id] ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
             </button>
           </div>
 
-          <p className="text-white text-lg leading-relaxed font-medium">{q?.question_text}</p>
+          {/* Question Title */}
+          <p className="text-lg sm:text-xl font-bold text-[#151522] leading-relaxed">
+            {q?.question_text}
+          </p>
 
-          <div>
-            <label className="text-sm text-gray-400 mb-2 block">Your Answer</label>
+          {/* Answer Area */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between text-xs text-[#5F6070]">
+              <label className="font-bold flex items-center gap-1.5">
+                <FileEdit size={14} className="text-[#B625D6]" /> Write Your Answer
+              </label>
+              <span className="flex items-center gap-1">
+                {savingStatus === 'saving' && <span className="text-amber-600 font-semibold">Saving...</span>}
+                {savingStatus === 'saved' && <span className="text-emerald-600 font-semibold flex items-center gap-1"><CheckCircle2 size={12} /> Auto-saved</span>}
+                <span className="text-[#8A8B98] ml-2 font-mono">{currentAnswerLength} chars</span>
+              </span>
+            </div>
+
             <textarea
               value={answers[q?.id] || ''}
               onChange={(e) => handleAnswerChange(q?.id, e.target.value)}
-              placeholder="Type your answer here... Be detailed and structured."
+              placeholder="Structure your answer with clear points, technical details, assumptions, and practical examples..."
               rows={8}
-              className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 resize-none transition-all text-sm leading-relaxed"
+              className="w-full bg-[#FAFAFC] border border-[#E9E7EF] rounded-2xl p-4 text-[#151522] placeholder-[#8A8B98] focus:outline-none focus:border-[#B625D6] focus:bg-white resize-none transition-all text-sm leading-relaxed"
             />
-            <p className="text-xs text-gray-600 mt-1">Auto-saved as you type</p>
           </div>
         </motion.div>
       </AnimatePresence>
 
-      {/* Navigation */}
+      {/* Controls: [Previous], [Bookmark], [Next], [Submit] */}
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-2">
           <Button
@@ -181,7 +210,7 @@ export default function InterviewScreen() {
             onClick={() => setCurrent((c) => Math.max(0, c - 1))}
             disabled={current === 0}
           >
-            <ChevronLeft size={16} /> Prev
+            <ChevronLeft size={16} /> Previous
           </Button>
           <Button
             variant="secondary"
@@ -202,45 +231,40 @@ export default function InterviewScreen() {
         </div>
 
         {!confirmSubmit ? (
-          <Button onClick={() => setConfirmSubmit(true)} variant="outline">
-            <Send size={16} /> Submit Interview
+          <Button onClick={() => setConfirmSubmit(true)} variant="primary" size="sm">
+            <Send size={15} /> Submit Interview
           </Button>
         ) : (
-          <div className="flex items-center gap-2 glass px-4 py-2 rounded-xl border border-yellow-500/30">
-            <AlertCircle size={16} className="text-yellow-400" />
-            <span className="text-sm text-gray-300">Submit now?</span>
-            <Button size="sm" onClick={handleSubmit} loading={submitting}>Yes, Submit</Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirmSubmit(false)}>Cancel</Button>
+          <div className="flex items-center gap-3 bg-white px-4 py-2 rounded-2xl border border-amber-200 shadow-xs">
+            <AlertCircle size={16} className="text-amber-500" />
+            <span className="text-xs text-[#151522] font-semibold">Ready to submit all responses?</span>
+            <Button size="xs" variant="primary" onClick={handleSubmit} loading={submitting}>Confirm</Button>
+            <Button size="xs" variant="ghost" onClick={() => setConfirmSubmit(false)}>Cancel</Button>
           </div>
         )}
       </div>
 
-      {/* Question Navigator */}
-      <div className="glass rounded-2xl p-4">
-        <p className="text-xs text-gray-500 mb-3">Question Navigator</p>
+      {/* Question Navigator Grid */}
+      <div className="bg-white rounded-2xl p-5 border border-[#E9E7EF] shadow-xs">
+        <p className="text-xs font-bold text-[#8A8B98] uppercase tracking-wider mb-3">Question Navigator</p>
         <div className="flex flex-wrap gap-2">
           {questions.map((q, i) => (
             <button
               key={q.id}
               onClick={() => setCurrent(i)}
-              className={`w-9 h-9 rounded-xl text-sm font-medium transition-all border ${
+              className={`w-9 h-9 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 i === current
-                  ? 'bg-primary-500 border-primary-500 text-white'
+                  ? 'bg-[#B625D6] border-[#B625D6] text-white shadow-xs'
                   : answers[q.id]?.trim()
-                  ? 'bg-green-500/20 border-green-500/30 text-green-300'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
                   : bookmarks[q.id]
-                  ? 'bg-yellow-500/20 border-yellow-500/30 text-yellow-300'
-                  : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20'
+                  ? 'bg-amber-50 border-amber-200 text-amber-700'
+                  : 'bg-white border-[#E9E7EF] text-[#5F6070] hover:border-[#D8D6E2]'
               }`}
             >
               {i + 1}
             </button>
           ))}
-        </div>
-        <div className="flex gap-4 mt-3 text-xs text-gray-500">
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-primary-500 inline-block" /> Current</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-500/40 inline-block" /> Answered</span>
-          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-yellow-500/40 inline-block" /> Bookmarked</span>
         </div>
       </div>
     </div>

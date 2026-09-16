@@ -9,8 +9,8 @@ export default function ProtectedRoute({ children, adminOnly = false }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen gradient-bg flex items-center justify-center">
-        <div className="w-8 h-8 border-2 border-primary-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-[#FAFAFC] flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-[#B625D6] border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }

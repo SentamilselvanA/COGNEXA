@@ -2,18 +2,26 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useForm, Controller } from 'react-hook-form';
-import { Mic, Building2, Code, Layers, ChevronRight } from 'lucide-react';
+import { Mic, Building2, Code, Layers, ArrowRight, Sparkles } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import api from '../../lib/api';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
+import Badge from '../../components/ui/Badge';
 
-const SKILLS_OPTIONS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'Spring Boot', 'SQL', 'PostgreSQL', 'MongoDB', 'AWS', 'Docker', 'Kubernetes', 'C++', 'Go', 'Ruby', 'PHP', 'GraphQL', 'REST API', 'System Design'];
+const SKILLS_OPTIONS = ['JavaScript', 'TypeScript', 'React', 'Node.js', 'Python', 'Java', 'Spring Boot', 'SQL', 'PostgreSQL', 'MongoDB', 'AWS', 'Docker', 'Kubernetes', 'C++', 'Go', 'Ruby', 'GraphQL', 'System Design'];
+
+const PRESET_ROLES = [
+  { title: 'Frontend Engineer', skills: ['React', 'TypeScript', 'JavaScript'], icon: '🎨' },
+  { title: 'Backend Developer', skills: ['Node.js', 'Python', 'SQL', 'System Design'], icon: '⚙️' },
+  { title: 'Fullstack Architect', skills: ['React', 'Node.js', 'TypeScript', 'PostgreSQL'], icon: '🚀' },
+  { title: 'Data & AI Engineer', skills: ['Python', 'SQL', 'AWS'], icon: '📊' },
+];
 
 const SelectGroup = ({ label, options, value, onChange, multi = false }) => (
   <div>
-    <label className="text-sm font-medium text-gray-300 block mb-2">{label}</label>
+    {label && <label className="text-xs font-bold text-[#151522] uppercase tracking-wider block mb-2">{label}</label>}
     <div className="flex flex-wrap gap-2">
       {options.map((opt) => {
         const selected = multi ? value?.includes(opt) : value === opt;
@@ -29,10 +37,10 @@ const SelectGroup = ({ label, options, value, onChange, multi = false }) => (
                 onChange(opt);
               }
             }}
-            className={`px-3 py-1.5 rounded-xl text-sm font-medium transition-all border ${
+            className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
               selected
-                ? 'bg-primary-500/20 border-primary-500/50 text-primary-300'
-                : 'bg-white/5 border-white/10 text-gray-400 hover:border-white/20 hover:text-white'
+                ? 'bg-[#F4E8FF] border-[#B625D6] text-[#B625D6] shadow-xs'
+                : 'bg-white border-[#E9E7EF] text-[#5F6070] hover:border-[#D8D6E2] hover:text-[#151522]'
             }`}
           >
             {opt}
@@ -44,7 +52,7 @@ const SelectGroup = ({ label, options, value, onChange, multi = false }) => (
 );
 
 export default function InterviewSetup() {
-  const { register, handleSubmit, control, formState: { errors } } = useForm({
+  const { register, handleSubmit, control, setValue, formState: { errors } } = useForm({
     defaultValues: {
       difficulty: 'Medium',
       experienceLevel: 'Mid-Level',
@@ -56,12 +64,17 @@ export default function InterviewSetup() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+  const handlePresetSelect = (preset) => {
+    setValue('role', preset.title);
+    setValue('skills', preset.skills);
+  };
+
   const onSubmit = async (data) => {
-    if (!data.skills?.length) return toast.error('Select at least one skill');
+    if (!data.skills?.length) return toast.error('Please select at least one skill tag');
     setLoading(true);
     try {
       const res = await api.post('/interview/sessions', data);
-      toast.success('Interview ready!');
+      toast.success('Interview session generated!');
       navigate(`/interview/${res.data.session.id}`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to generate interview');
@@ -71,44 +84,67 @@ export default function InterviewSetup() {
   };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-white flex items-center gap-2">
-          <Mic size={24} className="text-primary-400" /> Setup Interview
-        </h1>
-        <p className="text-gray-400 text-sm mt-1">Configure your AI-powered interview session</p>
+    <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="max-w-3xl mx-auto space-y-6">
+      
+      {/* Spec #15 Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <span className="text-xs font-extrabold uppercase tracking-widest text-[#B625D6] block mb-1">PRACTICE CONFIGURATION</span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#151522] tracking-tight">Create Your AI Interview</h1>
+          <p className="text-[#5F6070] text-xs mt-1">Choose how you want to practice. Groq LLaMA 3.3 70B generates questions tailored to your level.</p>
+        </div>
+        <Badge color="primary" size="md">Step 1 of 2</Badge>
+      </div>
+
+      {/* Preset Role Quick Select Cards */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {PRESET_ROLES.map((preset) => (
+          <button
+            key={preset.title}
+            type="button"
+            onClick={() => handlePresetSelect(preset)}
+            className="p-4 rounded-2xl bg-white border border-[#E9E7EF] hover:border-[#B625D6] text-left transition-all cursor-pointer hover:shadow-xs group"
+          >
+            <span className="text-xl mb-1 block">{preset.icon}</span>
+            <p className="text-xs font-bold text-[#151522] group-hover:text-[#B625D6] transition-colors">{preset.title}</p>
+            <p className="text-[10px] text-[#8A8B98] mt-0.5">{preset.skills.join(', ')}</p>
+          </button>
+        ))}
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
-        <Card>
-          <h2 className="font-semibold text-white flex items-center gap-2 mb-4">
-            <Building2 size={16} className="text-primary-400" /> Company & Role
+        
+        {/* Company & Role */}
+        <Card topGradient>
+          <h2 className="font-bold text-[#151522] flex items-center gap-2 mb-4 text-base">
+            <Building2 size={18} className="text-[#B625D6]" /> Target Role & Company
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Company (optional)"
-              placeholder="e.g. Amazon, Google"
+              label="Company Name (Optional)"
+              placeholder="e.g. Amazon, Google, Meta"
               {...register('company')}
             />
             <Input
-              label="Role *"
-              placeholder="e.g. Backend Developer"
+              label="Job Role *"
+              placeholder="e.g. Senior Backend Developer"
               error={errors.role?.message}
-              {...register('role', { required: 'Role is required' })}
+              {...register('role', { required: 'Target role is required' })}
             />
           </div>
         </Card>
 
+        {/* Skills Tag Selector */}
         <Card>
-          <h2 className="font-semibold text-white flex items-center gap-2 mb-4">
-            <Code size={16} className="text-primary-400" /> Skills
+          <h2 className="font-bold text-[#151522] flex items-center gap-2 mb-4 text-base">
+            <Code size={18} className="text-[#B625D6]" /> Core Skill Tags
           </h2>
           <Controller
             name="skills"
             control={control}
             render={({ field }) => (
               <SelectGroup
-                label="Select your skills *"
+                label="Select evaluation tags *"
                 options={SKILLS_OPTIONS}
                 value={field.value}
                 onChange={field.onChange}
@@ -116,18 +152,12 @@ export default function InterviewSetup() {
               />
             )}
           />
-          <Input
-            className="mt-3"
-            placeholder="Or type custom skills (comma separated)"
-            onBlur={(e) => {
-              // handled via controller
-            }}
-          />
         </Card>
 
+        {/* Config Options */}
         <Card>
-          <h2 className="font-semibold text-white flex items-center gap-2 mb-4">
-            <Layers size={16} className="text-primary-400" /> Interview Configuration
+          <h2 className="font-bold text-[#151522] flex items-center gap-2 mb-4 text-base">
+            <Layers size={18} className="text-[#B625D6]" /> Interview Parameters
           </h2>
           <div className="space-y-5">
             <Controller
@@ -159,34 +189,32 @@ export default function InterviewSetup() {
               control={control}
               render={({ field }) => (
                 <SelectGroup
-                  label="Interview Type"
+                  label="Round Type"
                   options={['Technical', 'HR', 'Mixed']}
                   value={field.value}
                   onChange={field.onChange}
                 />
               )}
             />
-            <div>
-              <label className="text-sm font-medium text-gray-300 block mb-2">Number of Questions</label>
-              <Controller
-                name="numQuestions"
-                control={control}
-                render={({ field }) => (
-                  <SelectGroup
-                    label=""
-                    options={[5, 10, 15, 20]}
-                    value={field.value}
-                    onChange={(v) => field.onChange(parseInt(v))}
-                  />
-                )}
-              />
-            </div>
+            <Controller
+              name="numQuestions"
+              control={control}
+              render={({ field }) => (
+                <SelectGroup
+                  label="Total Questions"
+                  options={[5, 10, 15, 20]}
+                  value={field.value}
+                  onChange={(v) => field.onChange(parseInt(v))}
+                />
+              )}
+            />
           </div>
         </Card>
 
-        <Button type="submit" loading={loading} size="lg" className="w-full">
-          {loading ? 'Generating Questions with AI...' : (
-            <><Mic size={18} /> Start Interview <ChevronRight size={18} /></>
+        {/* Spec CTA: Start Interview -> */}
+        <Button type="submit" loading={loading} variant="primary" size="lg" className="w-full py-4 text-base font-bold">
+          {loading ? 'Generating AI Questions...' : (
+            <>Start Interview <ArrowRight size={18} /></>
           )}
         </Button>
       </form>

@@ -7,16 +7,20 @@ const createSession = async (req, res) => {
   if (!role || !skills || !experienceLevel || !difficulty)
     return res.status(400).json({ message: 'Missing required fields' });
 
+  const skillsArray = Array.isArray(skills) ? skills : [skills];
+  if (skillsArray.length === 0)
+    return res.status(400).json({ message: 'At least one skill is required' });
+
   // Create session
   const sessionResult = await pool.query(
     `INSERT INTO interview_sessions (user_id, company, role, skills, experience_level, difficulty, interview_type, num_questions, status)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'generating') RETURNING *`,
-    [req.user.id, company, role, skills, experienceLevel, difficulty, interviewType, numQuestions || 10]
+    [req.user.id, company, role, skillsArray, experienceLevel, difficulty, interviewType, numQuestions || 10]
   );
   const session = sessionResult.rows[0];
 
   // Generate questions via Groq
-  const questions = await generateQuestions({ company, role, skills, experienceLevel, difficulty, numQuestions: numQuestions || 10, interviewType });
+  const questions = await generateQuestions({ company, role, skills: skillsArray, experienceLevel, difficulty, numQuestions: numQuestions || 10, interviewType });
 
   // Store questions
   for (const q of questions) {

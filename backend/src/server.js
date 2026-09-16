@@ -5,6 +5,13 @@ const path = require('path');
 const { createTables } = require('./models/schema');
 const errorHandler = require('./middleware/errorHandler');
 
+// ── Startup validation ────────────────────────────────────────────────────────
+if (!process.env.GROQ_API_KEY) {
+  console.warn('❌ GROQ_API_KEY is missing from backend/.env — AI features will not work.');
+} else {
+  console.log(`✅ Groq model: ${process.env.GROQ_MODEL || 'openai/gpt-oss-120b (default)'}`);
+}
+
 // Prevent unhandled promise rejections from crashing the server
 process.on('unhandledRejection', (reason) => {
   console.error('⚠️  Unhandled Rejection:', reason?.message || reason);
